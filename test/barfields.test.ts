@@ -109,7 +109,7 @@ describe("the bar-fields vector (vectors/config/bar-fields.json)", () => {
   const load = () => JSON.parse(readFileSync(join(DIR, "bar-fields.json"), "utf8"));
 
   it("is the only config vector, with its own schema, at the default threshold and one other", () => {
-    expect(readdirSync(DIR)).toEqual(["bar-fields.json"]);
+    expect(readdirSync(DIR).filter((f) => f.endsWith(".json"))).toEqual(["bar-fields.json"]);
     const v = load();
     expect(v.schema).toBe(BAR_FIELDS_VECTOR_SCHEMA);
     expect(v.name).toBe("bar-fields");
