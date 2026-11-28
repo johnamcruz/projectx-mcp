@@ -7,9 +7,10 @@ import { FlowFeed, contractExists } from "./flowfeed.js";
 import { createHttpApp } from "./http.js";
 import { Journal } from "./journal.js";
 import { MarketHub } from "./realtime.js";
-import { FlowRecorder } from "./recorder.js";
+import { FlowRecorder, keepAliveTimers } from "./recorder.js";
 import { Reconciler } from "./reconcile.js";
 import { createServer, type Deps } from "./server.js";
+import { sideCheckArgs, startSideCheck } from "./sidecheckrun.js";
 import { TickSizes } from "./ticks.js";
 import { startNgrokTunnel, type Tunnel } from "./tunnel.js";
 
@@ -58,11 +59,29 @@ async function recordFlow() {
   process.on("SIGTERM", shutdown);
 }
 
+/** `--check-sides`: the read-only side check (G1) on the market hub, trading off; logs to stderr, places no orders. */
+async function checkSides() {
+  const config = loadConfig();
+  const { symbol, minutes } = sideCheckArgs(process.argv);
+  const client = new ProjectXClient(config);
+  const hub = new MarketHub(config.marketHubUrl, () => client.getToken());
+  const finish = async (report: unknown) => {
+    log(`side check report: ${JSON.stringify(report)}`);
+    await hub.close().catch(() => {});
+    process.exit(0);
+  };
+  const run = await startSideCheck({ config, client, hub, warn: (line) => log(line), timers: keepAliveTimers, symbol, minutes, onDone: (r) => void finish(r) });
+  const shutdown = () => void finish(run.stop());
+  process.on("SIGINT", shutdown);
+  process.on("SIGTERM", shutdown);
+}
+
 async function main() {
   const envFile = process.env.PROJECTX_ENV_FILE ?? ".env";
   if (existsSync(envFile)) process.loadEnvFile(envFile);
 
   if (process.argv.includes("--record-flow")) return recordFlow();
+  if (process.argv.includes("--check-sides")) return checkSides();
 
   const deps = buildDeps();
   let tunnel: Tunnel | undefined;
