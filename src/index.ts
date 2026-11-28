@@ -10,7 +10,7 @@ import { MarketHub } from "./realtime.js";
 import { FlowRecorder, keepAliveTimers } from "./recorder.js";
 import { Reconciler } from "./reconcile.js";
 import { createServer, type Deps } from "./server.js";
-import { sideCheckArgs, startSideCheck } from "./sidecheckrun.js";
+import { sideCheckMain } from "./sidecheckrun.js";
 import { TickSizes } from "./ticks.js";
 import { startNgrokTunnel, type Tunnel } from "./tunnel.js";
 
@@ -59,29 +59,32 @@ async function recordFlow() {
   process.on("SIGTERM", shutdown);
 }
 
-/** `--check-sides`: the read-only side check on the market hub, trading off; logs to stderr, places no orders. */
-async function checkSides() {
-  const config = loadConfig();
-  const { symbol, minutes } = sideCheckArgs(process.argv);
-  const client = new ProjectXClient(config);
-  const hub = new MarketHub(config.marketHubUrl, () => client.getToken());
-  const finish = async (report: unknown) => {
-    log(`side check report: ${JSON.stringify(report)}`);
-    await hub.close().catch(() => {});
-    process.exit(0);
-  };
-  const run = await startSideCheck({ config, client, hub, warn: (line) => log(line), timers: keepAliveTimers, symbol, minutes, onDone: (r) => void finish(r) });
-  const shutdown = () => void finish(run.stop());
-  process.on("SIGINT", shutdown);
-  process.on("SIGTERM", shutdown);
+/** `--check-sides`: the read-only side check on the market hub, trading off; logs to stderr, places no orders, exits by verdict. */
+function checkSides() {
+  return sideCheckMain({
+    argv: process.argv.slice(2),
+    loadConfig: () => loadConfig(),
+    connect: (config) => {
+      const client = new ProjectXClient(config);
+      return { client, hub: new MarketHub(config.marketHubUrl, () => client.getToken()) };
+    },
+    timers: keepAliveTimers,
+    warn: (line) => log(line),
+    onSignal: (handler) => {
+      process.on("SIGINT", handler);
+      process.on("SIGTERM", handler);
+    },
+    exit: (code) => process.exit(code),
+  });
 }
 
 async function main() {
   const envFile = process.env.PROJECTX_ENV_FILE ?? ".env";
   if (existsSync(envFile)) process.loadEnvFile(envFile);
 
-  if (process.argv.includes("--record-flow")) return recordFlow();
+  // Checked first: --check-sides refuses --record-flow and --http rather than running either.
   if (process.argv.includes("--check-sides")) return checkSides();
+  if (process.argv.includes("--record-flow")) return recordFlow();
 
   const deps = buildDeps();
   let tunnel: Tunnel | undefined;
