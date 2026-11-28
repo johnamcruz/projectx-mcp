@@ -7,9 +7,10 @@ import { FlowFeed, contractExists } from "./flowfeed.js";
 import { createHttpApp } from "./http.js";
 import { Journal } from "./journal.js";
 import { MarketHub } from "./realtime.js";
-import { FlowRecorder } from "./recorder.js";
+import { FlowRecorder, keepAliveTimers } from "./recorder.js";
 import { Reconciler } from "./reconcile.js";
 import { createServer, type Deps } from "./server.js";
+import { sideCheckMain } from "./sidecheckrun.js";
 import { TickSizes } from "./ticks.js";
 import { startNgrokTunnel, type Tunnel } from "./tunnel.js";
 
@@ -58,10 +59,31 @@ async function recordFlow() {
   process.on("SIGTERM", shutdown);
 }
 
+/** `--check-sides`: the read-only side check on the market hub, trading off; logs to stderr, places no orders, exits by verdict. */
+function checkSides() {
+  return sideCheckMain({
+    argv: process.argv.slice(2),
+    loadConfig: () => loadConfig(),
+    connect: (config) => {
+      const client = new ProjectXClient(config);
+      return { client, hub: new MarketHub(config.marketHubUrl, () => client.getToken()) };
+    },
+    timers: keepAliveTimers,
+    warn: (line) => log(line),
+    onSignal: (handler) => {
+      process.on("SIGINT", handler);
+      process.on("SIGTERM", handler);
+    },
+    exit: (code) => process.exit(code),
+  });
+}
+
 async function main() {
   const envFile = process.env.PROJECTX_ENV_FILE ?? ".env";
   if (existsSync(envFile)) process.loadEnvFile(envFile);
 
+  // Checked first: --check-sides refuses --record-flow and --http rather than running either.
+  if (process.argv.includes("--check-sides")) return checkSides();
   if (process.argv.includes("--record-flow")) return recordFlow();
 
   const deps = buildDeps();
