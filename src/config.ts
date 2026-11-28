@@ -134,6 +134,40 @@ export function reconcileInterval(c: Config): number {
   return Math.max(MIN_RECONCILE_SECONDS, c.reconcileSeconds);
 }
 
+/** Schema of vectors/config/bar-fields.json: config in, get_server_config's barFields out (backtester-mcp checks it too). */
+export const BAR_FIELDS_VECTOR_SCHEMA = "projectx-bar-fields-vector/1";
+
+export interface BarFieldEntry {
+  meaning: string;
+  per?: string;
+  digits?: number;
+}
+
+/**
+ * get_server_config's `barFields`: this server's own words for the few get_bars flow fields a reader needs
+ * ({ "<dotted path on a bar>": { meaning, per?, digits? } }, the broker interface's rules: a one-line meaning of at
+ * most 250 characters, `per` a dotted path the field is shown divided by, `digits` 0 to 6, stated with `per`).
+ * `largePrint` is the large-print threshold in effect (config.flowLargePrint), so the words state the one the values use.
+ * The large-print fields are shown per `flow.volume`, never `v`: a micro's `v` is its own REST volume while its flow is
+ * its full-size contract's. The other flow fields stay in the bar JSON without words.
+ */
+export function barFields(largePrint: number): Record<string, BarFieldEntry> {
+  const large = (side: "buyer" | "seller") =>
+    `Share (0 to 1) of the bar's traded volume in ${side}-initiated prints of at least ${largePrint} contracts each. Null when the bar is not complete or had no trades.`;
+  return {
+    "flow.ofiTrade": {
+      digits: 2,
+      meaning:
+        "Buyer-initiated minus seller-initiated traded volume over their sum for this bar, -1 to 1: positive = buyers traded more, near 0 = about even. Null when the bar is not complete or had no trades. A micro's bar shows its full-size contract's trades.",
+    },
+    "flow.complete": {
+      meaning: "True when every minute of the bar is complete in this server's data; when false, the bar's other flow values are null and say nothing.",
+    },
+    "flow.largeBuy": { per: "flow.volume", digits: 3, meaning: large("buyer") },
+    "flow.largeSell": { per: "flow.volume", digits: 3, meaning: large("seller") },
+  };
+}
+
 /** Config safe to show the model: no credentials. */
 export function publicConfig(c: Config) {
   return {
@@ -157,5 +191,7 @@ export function publicConfig(c: Config) {
       barsOrderFlow: c.barsOrderFlow,
       barsFlowWindows: c.barsFlowWindows,
     },
+    // The words for get_bars' flow fields, with the large-print threshold in effect.
+    barFields: barFields(c.flowLargePrint),
   };
 }
