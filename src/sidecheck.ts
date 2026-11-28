@@ -1,5 +1,5 @@
 /**
- * The side check (G1): does GatewayTrade's `type` really say the aggressor side (0 buy, 1 sell, TRADE_SIDE_BY_TYPE)?
+ * The side check: does GatewayTrade's `type` really say the aggressor side (0 buy, 1 sell, TRADE_SIDE_BY_TYPE)?
  * Pure scoring, no I/O, no clock: the caller passes each hub message with its arrival time. Read-only by design: it
  * only reads quote and trade pushes.
  *

@@ -227,6 +227,17 @@ describe("SideCheck: the tick test and the quote keys", () => {
     expect(r.notes.join(" ")).toMatch(/tick test reads reversed/);
   });
 
+  it("quotes say REVERSED while ticks say the mapping matches: flagged too", () => {
+    const s = steady(2000, 2000, 2000).quote({ bestBid: 99, bestAsk: 101 });
+    for (let i = 0; i < 20000; i++) s.trade(100 + (i % 2) * 0.25, 1 - (i % 2));
+    const r = s.wait(300).report();
+    expect(r.verdict).toBe("REVERSED");
+    expect(r.tickTest.direction).toBe("matches");
+    expect(r.notes.join(" ")).toMatch(/tick test reads matches .* against a REVERSED on quotes/);
+    // No contradiction, no note.
+    expect(steady(2000).report().notes.join(" ")).not.toMatch(/tick test/);
+  });
+
   it("an unclear tick test is unclear", () => {
     const s = stream();
     for (let i = 0; i < 50; i++) s.trade(100.25, 0).trade(100, 0).trade(100.25, 1).trade(100, 1);

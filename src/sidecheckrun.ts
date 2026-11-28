@@ -1,5 +1,5 @@
 /**
- * `projectx-mcp --check-sides`: the side check (G1, scored by src/sidecheck.ts) against the live market hub. A
+ * `projectx-mcp --check-sides`: the side check (scored by src/sidecheck.ts) against the live market hub. A
  * read-only diagnostic the owner runs with trading off: it serves no MCP, builds no journal, reconcile or order
  * path, refuses to start while PROJECTX_TRADING_ENABLED is true, and subscribes only the quote and trade feeds of
  * one contract. It logs a summary to stderr every SIDE_CHECK_REPORT_MS and the full report when it stops.
@@ -7,7 +7,7 @@
 import type { ProjectXClient } from "./client.js";
 import type { Config } from "./config.js";
 import { resolveActiveContract } from "./flowfeed.js";
-import type { FlowHub } from "./realtime.js";
+import type { FeedKind, FlowHub } from "./realtime.js";
 import type { Timers } from "./reconcile.js";
 import { SideCheck, type SideReport, type SideTally } from "./sidecheck.js";
 
@@ -77,11 +77,30 @@ export async function startSideCheck(d: SideCheckDeps): Promise<SideCheckRun> {
   const contractId = await resolveActiveContract(d.client, d.symbol);
   if (!contractId) throw new SideCheckError(`no active contract for ${d.symbol}`);
   const check = new SideCheck({ onQuoteKeys: (keys) => d.warn(`side check: quote payload keys: ${keys.join(", ")}`) });
+  const kinds: FeedKind[] = ["quotes", "trades"];
+  // The feeds the hub has confirmed; after a closed connection nothing restores them but this run's timer.
+  const up = new Set<FeedKind>();
+  const trying = new Set<FeedKind>();
   const removeListener = d.hub.addListener({
     quote: (id, data) => void (id === contractId && check.quote(now(), data)),
     trade: (id, data) => void (id === contractId && check.trade(now(), data)),
-    down: () => check.down(now()),
+    subscribed: (kind, id) => void (id === contractId && up.add(kind)),
+    down: () => {
+      check.down(now());
+      up.clear();
+      d.warn("side check: hub connection dropped; the quote is forgotten until it is pushed again, resubscribing on the timer");
+    },
   });
+  const resubscribe = () => {
+    for (const kind of kinds) {
+      if (up.has(kind) || trying.has(kind)) continue;
+      trying.add(kind);
+      d.hub
+        .subscribe(kind, contractId)
+        .catch((e) => d.warn(`side check: ${kind} resubscribe failed: ${e instanceof Error ? e.message : String(e)}`))
+        .finally(() => trying.delete(kind));
+    }
+  };
   const startedAt = now();
   let final: SideReport | null = null;
   const stop = (): SideReport => {
@@ -89,11 +108,12 @@ export async function startSideCheck(d: SideCheckDeps): Promise<SideCheckRun> {
     d.timers.cancel(handle);
     removeListener();
     final = check.report(now());
-    for (const kind of ["quotes", "trades"] as const) d.hub.unsubscribe(kind, contractId).catch(() => {});
+    for (const kind of kinds) d.hub.unsubscribe(kind, contractId).catch(() => {});
     return final;
   };
   const handle = d.timers.every(SIDE_CHECK_REPORT_MS, () => {
     d.warn(summaryLine(contractId, check.report(now())));
+    resubscribe();
     if (d.minutes !== null && now() - startedAt >= d.minutes * 60_000) d.onDone?.(stop());
   });
   try {

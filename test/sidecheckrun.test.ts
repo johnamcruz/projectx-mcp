@@ -97,6 +97,34 @@ describe("side check run", () => {
     expect(run.stop().skipped.noQuote).toBe(1);
   });
 
+  it("after a dropped connection it says so and resubscribes on its timer until both feeds are back", async () => {
+    const h = harness();
+    const run = await h.run();
+    h.hub.down();
+    expect(h.lines.at(-1)).toMatch(/connection dropped/);
+    h.hub.fail = () => new Error("reconnecting");
+    h.timers[0].fn();
+    expect(h.hub.subscribes()).toHaveLength(4);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(h.lines.some((l) => /quotes resubscribe failed: reconnecting/.test(l))).toBe(true);
+    h.hub.fail = () => null;
+    h.timers[0].fn();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(h.hub.subscribes()).toHaveLength(6);
+    // Both confirmed: the timer no longer resubscribes.
+    h.timers[0].fn();
+    expect(h.hub.subscribes()).toHaveLength(6);
+    // The hub restoring them itself (a reconnect) also counts.
+    h.hub.down();
+    h.hub.resubscribed("quotes", NQ);
+    h.hub.resubscribed("trades", NQ);
+    h.timers[0].fn();
+    expect(h.hub.subscribes()).toHaveLength(6);
+    run.stop();
+  });
+
   it("logs a summary on its timer and stops itself after the minutes asked", async () => {
     const h = harness({}, { minutes: 2 });
     const run = await h.run();

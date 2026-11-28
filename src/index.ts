@@ -59,7 +59,7 @@ async function recordFlow() {
   process.on("SIGTERM", shutdown);
 }
 
-/** `--check-sides`: the read-only side check (G1) on the market hub, trading off; logs to stderr, places no orders. */
+/** `--check-sides`: the read-only side check on the market hub, trading off; logs to stderr, places no orders. */
 async function checkSides() {
   const config = loadConfig();
   const { symbol, minutes } = sideCheckArgs(process.argv);

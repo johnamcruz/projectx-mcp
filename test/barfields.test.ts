@@ -29,7 +29,7 @@ function barFieldProblems(v: unknown): string[] {
   return out;
 }
 
-/** The design's words (MCP-CHANGES.md section 2, corrected by its review), verbatim, at a given threshold. */
+/** The owner-approved words, verbatim, at a given threshold. */
 const designed = (n: number | string) => ({
   "flow.ofiTrade": { digits: 2, meaning: "Buyer-initiated minus seller-initiated traded volume over their sum for this bar, -1 to 1: positive = buyers traded more, near 0 = about even. Null when the bar is not complete or had no trades. A micro's bar shows its full-size contract's trades." },
   "flow.complete": { meaning: "True when every minute of the bar is complete in this server's data; when false, the bar's other flow values are null and say nothing." },
