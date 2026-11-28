@@ -12,10 +12,17 @@
  *   that clears the offer moves the quote, and if that quote arrives first the print sits at the new bid: fast markets
  *   disagree by timing, not by mapping). The all-prints figure is reported beside it.
  * - A tick test from the trades alone (an uptick is a buy, a downtick a sell, a zero tick keeps the last direction)
- *   cross-checks the direction; a contradiction is noted, never folded into the verdict.
+ *   cross-checks the direction. It fails safe: a trade stream lagging the quotes by more than STABLE_MS puts every
+ *   print on the far side of a stable quote and flips the quote rule both ways, so a PASS needs the tick test to read
+ *   "matches" and a REVERSED needs it to read "reversed"; otherwise the verdict is NOT_CLEAN with the reason.
  * - Verdict on the stable subset only: PASS with at least MIN_PRINTS_PER_SIDE counted prints and at least PASS_SHARE
  *   of counted volume agreeing on each side; REVERSED below REVERSED_SHARE on each side (with the same minimum);
  *   anything else NOT_CLEAN, with the reason.
+ * - The lag: for each print, the delay since the latest quote change (within LAG_LOOKBACK_MS) that moved a side off
+ *   its price, the change the print would have caused if the trade arrived after its quote. p50/p90 are reported.
+ * - A print whose exchange time is more than STALE_PRINT_MS older than its wall-clock arrival (a replay after a
+ *   resubscribe) is skipped. While no quote message has arrived for STALE_QUOTE_MS the quote rule is skipped (a dead
+ *   quote feed) and the report says so. Arrival times for ordering and windows come from the caller's monotonic clock.
  *
  * Memory stays bounded: counters, plus the prints still inside their STABLE_MS after-window.
  */
@@ -25,6 +32,14 @@ export const SIDE_CHECK = Object.freeze({
   MIN_PRINTS_PER_SIDE: 2000,
   PASS_SHARE: 0.95,
   REVERSED_SHARE: 0.05,
+  /** A print whose exchange time is this much older than its arrival is skipped (replayed or stale). */
+  STALE_PRINT_MS: 5_000,
+  /** With no quote message for longer than this, the quote in force is not trusted. */
+  STALE_QUOTE_MS: 10_000,
+  /** How far back a print looks for the quote change that cleared its price; the lag histogram's range. */
+  LAG_LOOKBACK_MS: 2_000,
+  /** Lag histogram bucket width. */
+  LAG_BUCKET_MS: 10,
   /** At most this many distinct quote keys and unknown trade types are kept. */
   MAX_KEYS: 50,
 });
@@ -51,7 +66,12 @@ export interface SideReport {
   /** Every counted print, whatever the quote did around it (fast markets disagree here by timing). */
   all: { buy: SideTally; sell: SideTally };
   tickTest: { buy: SideTally; sell: SideTally; direction: "matches" | "reversed" | "unclear" };
-  skipped: { noQuote: number; lockedOrCrossed: number; insideSpread: number; badItems: number };
+  skipped: { noQuote: number; lockedOrCrossed: number; insideSpread: number; badItems: number; stalePrint: number; staleQuote: number };
+  /**
+   * How far prints arrive behind the quote change that moved a side off their price (within lookbackMs): p50/p90 to
+   * the bucket's upper edge, and the share over STABLE_MS. Large values mean the trade stream lags the quotes.
+   */
+  lag: { measured: number; p50Ms: number | null; p90Ms: number | null; over250: number | null; lookbackMs: number };
   /** Prints whose type is neither 0 nor 1, by type ("none" when absent). */
   otherType: { prints: number; volume: number; types: Record<string, number> };
   quoteKeys: { first: string[] | null; seen: string[] };
@@ -91,6 +111,14 @@ const add = (c: Counts, volume: number, agree: boolean) => {
 };
 const tally = (c: Counts): SideTally => ({ ...c, agreeShare: c.volume > 0 ? c.agreeVolume / c.volume : null });
 const pct = (x: number | null) => (x === null ? "n/a" : `${(x * 100).toFixed(1)}%`);
+/** Quote changes kept for the lag measure. */
+const MAX_CLEARED = 1000;
+const HAS_OFFSET = /(?:Z|[+-]\d{2}(?::?\d{2})?)$/i;
+/** A print's exchange time in ms (epoch ms, or ISO with an explicit offset); null when unreadable. */
+function exchangeTime(v: unknown): number | null {
+  const t = typeof v === "number" ? v : typeof v === "string" && HAS_OFFSET.test(v.trim()) ? Date.parse(v) : NaN;
+  return Number.isFinite(t) ? t : null;
+}
 const typeKey = (t: unknown) => (t === undefined ? "none" : typeof t === "number" ? String(t) : JSON.stringify(t).slice(0, 20));
 
 export class SideCheck {
@@ -104,7 +132,13 @@ export class SideCheck {
   private readonly tick = pair();
   private lastPrice: number | null = null;
   private direction: "up" | "down" | null = null;
-  private readonly skipped = { noQuote: 0, lockedOrCrossed: 0, insideSpread: 0, badItems: 0 };
+  private readonly skipped = { noQuote: 0, lockedOrCrossed: 0, insideSpread: 0, badItems: 0, stalePrint: 0, staleQuote: 0 };
+  private lastQuoteAt: number | null = null;
+  /** Recent quote changes that moved a side off a price: [arrival, price]. Bounded by LAG_LOOKBACK_MS and MAX_CLEARED. */
+  private cleared: Array<[number, number]> = [];
+  private readonly lagBuckets = new Array<number>(Math.floor(SIDE_CHECK.LAG_LOOKBACK_MS / SIDE_CHECK.LAG_BUCKET_MS) + 1).fill(0);
+  private lagMeasured = 0;
+  private lagOver = 0;
   private readonly other = { prints: 0, volume: 0, types: {} as Record<string, number> };
   private firstKeys: string[] | null = null;
   private readonly seenKeys = new Set<string>();
@@ -118,6 +152,7 @@ export class SideCheck {
     if (!isObj(data)) return;
     this.advance(at);
     this.quotes++;
+    this.lastQuoteAt = at;
     const keys = Object.keys(data).sort();
     for (const k of keys) if (this.seenKeys.size < SIDE_CHECK.MAX_KEYS) this.seenKeys.add(k);
     if (this.firstKeys === null) {
@@ -131,6 +166,8 @@ export class SideCheck {
     const bid = finite(data.bestBid) ? data.bestBid : this.bid;
     const ask = finite(data.bestAsk) ? data.bestAsk : this.ask;
     if (bid === this.bid && ask === this.ask) return;
+    for (const old of [this.bid !== bid ? this.bid : null, this.ask !== ask ? this.ask : null]) if (old !== null) this.cleared.push([at, old]);
+    while (this.cleared.length > MAX_CLEARED || (this.cleared.length && at - this.cleared[0][0] > SIDE_CHECK.LAG_LOOKBACK_MS)) this.cleared.shift();
     this.bid = bid;
     this.ask = ask;
     this.lastChangeAt = at;
@@ -138,8 +175,12 @@ export class SideCheck {
     for (const p of this.pending) p.stable = false;
   }
 
-  /** A GatewayTrade payload (an array or one item of {price, volume, type, ...}) that arrived at `at`. Never throws. */
-  trade(at: number, payload: unknown): void {
+  /**
+   * A GatewayTrade payload (an array or one item of {price, volume, type, timestamp, ...}) that arrived at `at` (the
+   * monotonic arrival clock). `wallAt`, the wall-clock arrival, lets a print with a readable exchange time more than
+   * STALE_PRINT_MS older be skipped. Never throws.
+   */
+  trade(at: number, payload: unknown, wallAt?: number): void {
     this.advance(at);
     for (const raw of Array.isArray(payload) ? payload : [payload]) {
       if (!isObj(raw) || !finite(raw.price) || !finite(raw.volume) || raw.price <= 0 || raw.volume <= 0) {
@@ -147,6 +188,11 @@ export class SideCheck {
         continue;
       }
       this.prints++;
+      const ex = exchangeTime(raw.timestamp);
+      if (wallAt !== undefined && ex !== null && wallAt - ex > SIDE_CHECK.STALE_PRINT_MS) {
+        this.skipped.stalePrint++;
+        continue;
+      }
       this.print(at, raw.price, raw.volume, raw.type);
     }
   }
@@ -156,7 +202,8 @@ export class SideCheck {
     this.advance(at);
     for (const p of this.pending) this.settle({ ...p, stable: false });
     this.pending = [];
-    this.bid = this.ask = this.lastChangeAt = null;
+    this.bid = this.ask = this.lastChangeAt = this.lastQuoteAt = null;
+    this.cleared = [];
     this.lastPrice = this.direction = null;
   }
 
@@ -170,12 +217,16 @@ export class SideCheck {
     }
     const s = { buy: tally(stable.buy), sell: tally(stable.sell) };
     const tickTest = { buy: tally(this.tick.buy), sell: tally(this.tick.sell) };
-    const { verdict, reasons } = verdictOf(s.buy, s.sell);
+    const quoteRule = verdictOf(s.buy, s.sell);
     const direction = directionOf(tickTest.buy, tickTest.sell);
+    let { verdict, reasons } = quoteRule;
     const notes: string[] = [];
     if ((verdict === "PASS" && direction !== "matches") || (verdict === "REVERSED" && direction !== "reversed")) {
       notes.push(`the tick test reads ${direction} (buy ${pct(tickTest.buy.agreeShare)}, sell ${pct(tickTest.sell.agreeShare)} agree) against a ${verdict} on quotes: check before relying on sides`);
+      reasons = [`the quote rule reads ${verdict} but the tick test reads ${direction}: the two checks disagree (a trade stream lagging the quotes flips the quote rule; see lag), so no verdict on the mapping`];
+      verdict = "NOT_CLEAN";
     }
+    if (this.skipped.staleQuote > 0) notes.push(`the quote feed was silent for over ${SIDE_CHECK.STALE_QUOTE_MS} ms while ${this.skipped.staleQuote} prints arrived; they were left out of the quote rule`);
     notes.push("the all-prints figure includes prints near a quote change, where a quote that arrives before its trade puts a correct print on the wrong side: it is not a verdict");
     return {
       verdict,
@@ -185,12 +236,24 @@ export class SideCheck {
       all: { buy: tally(all.buy), sell: tally(all.sell) },
       tickTest: { ...tickTest, direction },
       skipped: { ...this.skipped },
+      lag: this.lagReport(),
       otherType: { prints: this.other.prints, volume: this.other.volume, types: { ...this.other.types } },
       quoteKeys: { first: this.firstKeys, seen: [...this.seenKeys].sort() },
       quotes: this.quotes,
       prints: this.prints,
       settings: SIDE_CHECK,
     };
+  }
+
+  private lagReport(): SideReport["lag"] {
+    const n = this.lagMeasured;
+    const at = (q: number) => {
+      const target = Math.ceil(q * n);
+      let sum = 0;
+      for (let i = 0; i < this.lagBuckets.length; i++) if ((sum += this.lagBuckets[i]) >= target) return i * SIDE_CHECK.LAG_BUCKET_MS;
+      return SIDE_CHECK.LAG_LOOKBACK_MS;
+    };
+    return { measured: n, p50Ms: n ? at(0.5) : null, p90Ms: n ? at(0.9) : null, over250: n ? this.lagOver / n : null, lookbackMs: SIDE_CHECK.LAG_LOOKBACK_MS };
   }
 
   /** Settle the prints whose after-window closed before `at`. */
@@ -206,6 +269,19 @@ export class SideCheck {
     if (p.stable) add(this.stable[p.side], p.volume, p.agree);
   }
 
+  private measureLag(at: number, price: number): void {
+    for (let i = this.cleared.length - 1; i >= 0; i--) {
+      const [t, p] = this.cleared[i];
+      const d = at - t;
+      if (d > SIDE_CHECK.LAG_LOOKBACK_MS) break;
+      if (p !== price) continue;
+      this.lagBuckets[Math.ceil(d / SIDE_CHECK.LAG_BUCKET_MS)]++;
+      this.lagMeasured++;
+      if (d > SIDE_CHECK.STABLE_MS) this.lagOver++;
+      return;
+    }
+  }
+
   private print(at: number, price: number, volume: number, type: unknown): void {
     const side: Side | null = type === 0 ? "buy" : type === 1 ? "sell" : null;
     // The tick test reads every usable print's price, whatever its type.
@@ -219,8 +295,10 @@ export class SideCheck {
       return;
     }
     if (this.direction !== null) add(this.tick[side], volume, (side === "buy") === (this.direction === "up"));
+    this.measureLag(at, price);
     const { bid, ask } = this;
     if (bid === null || ask === null) return void this.skipped.noQuote++;
+    if (this.lastQuoteAt !== null && at - this.lastQuoteAt > SIDE_CHECK.STALE_QUOTE_MS) return void this.skipped.staleQuote++;
     if (bid >= ask) return void this.skipped.lockedOrCrossed++;
     if (price > bid && price < ask) return void this.skipped.insideSpread++;
     const agree = side === "buy" ? price >= ask : price <= bid;

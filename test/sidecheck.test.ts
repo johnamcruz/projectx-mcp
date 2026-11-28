@@ -20,8 +20,8 @@ function stream() {
       sc.quote(t, data);
       return s;
     },
-    trade(price: number, type: unknown, volume = 1) {
-      sc.trade(t, [{ symbolId: "F.US.ENQ", price, volume, type, timestamp: new Date(t).toISOString() }]);
+    trade(price: number, type: unknown, volume = 1, exchangeAgoMs = 0) {
+      sc.trade(t, [{ symbolId: "F.US.ENQ", price, volume, type, timestamp: new Date(t - exchangeAgoMs).toISOString() }], t);
       return s;
     },
     /** The result at the stream's clock (the caller passes its own now, as the CLI does). */
@@ -33,13 +33,14 @@ function stream() {
 /**
  * One quote at 100 / 100.25, then `n` prints per side, each 300 ms after the last event (so every print is on a
  * stable quote): buys (type 0) at the ask and sells (type 1) at the bid, except the `wrong` share of each side,
- * which prints on the other side of the quote.
+ * which prints on the other side of the quote. A last-price push before each print keeps the quote feed live
+ * without changing the bid or ask.
  */
 function steady(n: number, wrongBuy = 0, wrongSell = 0, volume = 1) {
   const s = stream().quote({ bestBid: 100, bestAsk: 100.25, lastPrice: 100 });
   for (let i = 0; i < n; i++) {
-    s.wait(300).trade(i < wrongBuy ? 100 : 100.25, 0, volume);
-    s.wait(300).trade(i < wrongSell ? 100.25 : 100, 1, volume);
+    s.wait(300).quote({ lastPrice: 100 }).trade(i < wrongBuy ? 100 : 100.25, 0, volume);
+    s.wait(300).quote({ lastPrice: 100 }).trade(i < wrongSell ? 100.25 : 100, 1, volume);
   }
   return s.wait(300);
 }
@@ -213,7 +214,7 @@ describe("SideCheck: the tick test and the quote keys", () => {
     expect(r.tickTest.direction).toBe("matches");
   });
 
-  it("a reversed mapping reads reversed on the tick test too; a contradiction with the quote rule is flagged", () => {
+  it("a reversed mapping reads reversed on the tick test too; a tick test against a PASS downgrades it to NOT_CLEAN", () => {
     const rev = stream();
     for (let i = 0; i < 50; i++) rev.trade(100.25, 1).trade(100, 0);
     expect(rev.report().tickTest.direction).toBe("reversed");
@@ -223,25 +224,47 @@ describe("SideCheck: the tick test and the quote keys", () => {
     for (let i = 0; i < 20000; i++) s.trade(100 + (i % 2) * 0.25, i % 2);
     const r = s.wait(300).report();
     expect(r.tickTest.direction).toBe("reversed");
-    expect(r.verdict).toBe("PASS");
+    expect(r.stable.buy.agreeShare).toBe(1);
+    expect(r.verdict).toBe("NOT_CLEAN");
+    expect(r.reasons.join(" ")).toMatch(/the quote rule reads PASS but the tick test reads reversed/);
     expect(r.notes.join(" ")).toMatch(/tick test reads reversed/);
   });
 
-  it("quotes say REVERSED while ticks say the mapping matches: flagged too", () => {
+  it("quotes say REVERSED while ticks say the mapping matches: NOT_CLEAN too", () => {
     const s = steady(2000, 2000, 2000).quote({ bestBid: 99, bestAsk: 101 });
     for (let i = 0; i < 20000; i++) s.trade(100 + (i % 2) * 0.25, 1 - (i % 2));
     const r = s.wait(300).report();
-    expect(r.verdict).toBe("REVERSED");
+    expect(r.verdict).toBe("NOT_CLEAN");
     expect(r.tickTest.direction).toBe("matches");
+    expect(r.reasons.join(" ")).toMatch(/the quote rule reads REVERSED but the tick test reads matches/);
     expect(r.notes.join(" ")).toMatch(/tick test reads matches .* against a REVERSED on quotes/);
     // No contradiction, no note.
     expect(steady(2000).report().notes.join(" ")).not.toMatch(/tick test/);
   });
 
-  it("an unclear tick test is unclear", () => {
+  it("an unclear tick test is unclear, and an unclear tick test also keeps a PASS from being reported", () => {
     const s = stream();
     for (let i = 0; i < 50; i++) s.trade(100.25, 0).trade(100, 0).trade(100.25, 1).trade(100, 1);
     expect(s.report().tickTest.direction).toBe("unclear");
+    const p = steady(2000).quote({ bestBid: 99, bestAsk: 101 });
+    // Upticks of another type, then downticks alternating buy and sell: buys read reversed, sells match.
+    for (let i = 0; i < 20000; i++) p.trade(i % 2 === 0 ? 100.25 : 100, i % 2 === 0 ? 2 : Math.floor(i / 2) % 2);
+    const r = p.wait(300).report();
+    expect(r.tickTest.direction).toBe("unclear");
+    expect(r.verdict).toBe("NOT_CLEAN");
+    expect(r.reasons.join(" ")).toMatch(/the quote rule reads PASS but the tick test reads unclear/);
+  });
+
+  it("a down() resets the tick state: the first print after it has no direction", () => {
+    const s = stream().trade(100, 0);
+    s.sc.down(s.t);
+    s.trade(100.25, 0);
+    expect(s.report().tickTest.buy.prints).toBe(0);
+  });
+
+  it("the tick test reads the price of a print of any type", () => {
+    const r = stream().trade(100, 2).trade(100.25, 0).report();
+    expect(r.tickTest.buy).toMatchObject({ prints: 1, agreePrints: 1 });
   });
 
   it("logs the quote payload's keys once and reports every key seen", () => {
@@ -262,5 +285,109 @@ describe("SideCheck: the tick test and the quote keys", () => {
     }).not.toThrow();
     expect(s.report().quotes).toBe(1);
     expect(s.report().skipped.badItems).toBe(2);
+  });
+});
+
+/**
+ * A trade stream that lags the quotes: each print clears its level, the moved quote arrives first and the trade
+ * 300 ms later (past the 250 ms window), then the next quote 300 ms after that. An up leg of buys, then a down leg of
+ * sells; with `reversed` the types are swapped.
+ */
+function lagged(n: number, reversed: boolean) {
+  const s = stream().quote({ bestBid: 100, bestAsk: 100.25 });
+  let bid = 100;
+  for (let i = 0; i < n; i++) {
+    const a = bid + 0.25;
+    s.wait(300).quote({ bestBid: a, bestAsk: a + 0.25 }).wait(300).trade(a, reversed ? 1 : 0);
+    bid = a;
+  }
+  for (let i = 0; i < n; i++) {
+    const b = bid;
+    s.wait(300).quote({ bestBid: b - 0.25, bestAsk: b }).wait(300).trade(b, reversed ? 0 : 1);
+    bid = b - 0.25;
+  }
+  return s.wait(300);
+}
+
+describe("SideCheck: a trade stream lagging the quotes", () => {
+  it("a lagged correct mapping is NOT_CLEAN, never REVERSED", () => {
+    const r = lagged(2500, false).report();
+    expect(r.stable.buy.agreeShare).toBe(0);
+    expect(r.stable.sell.agreeShare).toBe(0);
+    expect(r.tickTest.direction).toBe("matches");
+    expect(r.verdict).toBe("NOT_CLEAN");
+    expect(r.reasons.join(" ")).toMatch(/the quote rule reads REVERSED but the tick test reads matches/);
+  });
+
+  it("a lagged reversed mapping is NOT_CLEAN, never PASS", () => {
+    const r = lagged(2500, true).report();
+    expect(r.stable.buy.agreeShare).toBe(1);
+    expect(r.tickTest.direction).toBe("reversed");
+    expect(r.verdict).toBe("NOT_CLEAN");
+    expect(r.reasons.join(" ")).toMatch(/the quote rule reads PASS but the tick test reads reversed/);
+  });
+
+  it("measures how far prints arrive behind the quote change that cleared their price", () => {
+    const r = lagged(100, false).report();
+    expect(r.lag.measured).toBe(200);
+    expect(r.lag.p50Ms).toBe(300);
+    expect(r.lag.p90Ms).toBe(300);
+    expect(r.lag.over250).toBe(1);
+    // Prints that arrive before their quote change (or clear nothing) have no preceding change at their price.
+    const clean = steady(100).report();
+    expect(clean.lag).toEqual({ measured: 0, p50Ms: null, p90Ms: null, over250: null, lookbackMs: 2000 });
+  });
+
+  it("the lag percentiles come from the measured delays", () => {
+    const s = stream().quote({ bestBid: 100, bestAsk: 100.25 });
+    let ask = 100.25;
+    for (const d of [10, 20, 30, 40, 50, 60, 70, 80, 90, 1000]) {
+      s.wait(3000).quote({ bestBid: ask, bestAsk: ask + 0.25 }).wait(d).trade(ask, 0);
+      ask += 0.25;
+    }
+    // A print at a price no quote change moved off is not counted.
+    s.wait(3000).quote({ bestBid: ask, bestAsk: ask + 0.25 }).wait(10).trade(ask + 5, 0);
+    ask += 0.25;
+    // A change more than the look-back before the print is not counted.
+    s.wait(3000).quote({ bestBid: ask, bestAsk: ask + 0.25 }).wait(2001).trade(ask, 0);
+    const r = s.report();
+    expect(r.lag.measured).toBe(10);
+    expect(r.lag.p50Ms).toBe(50);
+    expect(r.lag.p90Ms).toBe(90);
+    expect(r.lag.over250).toBeCloseTo(0.1, 10);
+  });
+});
+
+describe("SideCheck: stale prints and a stale quote feed", () => {
+  it("skips a print whose exchange time is more than STALE_PRINT_MS older than its arrival (a replayed print)", () => {
+    const s = stream().quote({ bestBid: 100, bestAsk: 100.25 }).wait(300);
+    s.trade(100.25, 0, 1, SIDE_CHECK.STALE_PRINT_MS + 1).trade(100.25, 0, 1, SIDE_CHECK.STALE_PRINT_MS);
+    const r = s.wait(300).report();
+    expect(r.skipped.stalePrint).toBe(1);
+    expect(r.all.buy.prints).toBe(1);
+    expect(r.prints).toBe(2);
+    // A stale print does not move the tick test either.
+    const t = stream().trade(100, 0).trade(100.25, 0, 1, 60_000).trade(100.5, 0);
+    expect(t.report().tickTest.buy.prints).toBe(1);
+  });
+
+  it("without a wall clock or a readable exchange time, a print is scored on arrival alone", () => {
+    const s = stream().quote({ bestBid: 100, bestAsk: 100.25 }).wait(300);
+    s.sc.trade(s.t, [{ price: 100.25, volume: 1, type: 0, timestamp: "2020-01-01T00:00:00Z" }]);
+    s.sc.trade(s.t, [{ price: 100.25, volume: 1, type: 0, timestamp: "garbage" }], s.t);
+    s.sc.trade(s.t, [{ price: 100.25, volume: 1, type: 0, timestamp: s.t - 60_000 }], s.t);
+    const r = s.wait(300).report();
+    expect(r.all.buy.prints).toBe(2);
+    expect(r.skipped.stalePrint).toBe(1);
+  });
+
+  it("skips the quote rule while no quote message has arrived for STALE_QUOTE_MS, and says so", () => {
+    const s = stream().quote({ bestBid: 100, bestAsk: 100.25 }).wait(SIDE_CHECK.STALE_QUOTE_MS).trade(100.25, 0);
+    s.wait(1).trade(100.25, 0);
+    const r = s.wait(300).report();
+    expect(r.all.buy.prints).toBe(1);
+    expect(r.skipped.staleQuote).toBe(1);
+    expect(r.notes.join(" ")).toMatch(/quote feed was silent/);
+    expect(steady(10).report().notes.join(" ")).not.toMatch(/quote feed was silent/);
   });
 });
