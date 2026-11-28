@@ -18,8 +18,11 @@
  * - Verdict on the stable subset only: PASS with at least MIN_PRINTS_PER_SIDE counted prints and at least PASS_SHARE
  *   of counted volume agreeing on each side; REVERSED below REVERSED_SHARE on each side (with the same minimum);
  *   anything else NOT_CLEAN, with the reason.
- * - The lag: for each print, the delay since the latest quote change (within LAG_LOOKBACK_MS) that moved a side off
- *   its price, the change the print would have caused if the trade arrived after its quote. p50/p90 are reported.
+ * - The lag: for each print that disagrees with the quote in force, the delay since the latest quote change (within
+ *   LAG_LOOKBACK_MS) that moved a side off its price: the change it would have caused if its trade arrived after its
+ *   quote. It answers "do the disagreeing prints look like a lagging trade stream" (p50/p90 and the share over
+ *   STABLE_MS). Agreeing prints are never measured: the bid and ask flicker off a price and back all the time, so
+ *   any print would find an old change at its price.
  * - A print whose exchange time is more than STALE_PRINT_MS older than its wall-clock arrival (a replay after a
  *   resubscribe) is skipped. While no quote message has arrived for STALE_QUOTE_MS the quote rule is skipped (a dead
  *   quote feed) and the report says so. Arrival times for ordering and windows come from the caller's monotonic clock.
@@ -68,10 +71,12 @@ export interface SideReport {
   tickTest: { buy: SideTally; sell: SideTally; direction: "matches" | "reversed" | "unclear" };
   skipped: { noQuote: number; lockedOrCrossed: number; insideSpread: number; badItems: number; stalePrint: number; staleQuote: number };
   /**
-   * How far prints arrive behind the quote change that moved a side off their price (within lookbackMs): p50/p90 to
-   * the bucket's upper edge, and the share over STABLE_MS. Large values mean the trade stream lags the quotes.
+   * For the `disagreeing` prints (counted prints on the wrong side of the quote in force), how far `measured` of them
+   * arrived behind the latest quote change that moved a side off their price (within lookbackMs): p50/p90 to the
+   * bucket's upper edge, and the share over STABLE_MS. Many disagreeing prints measured, mostly over STABLE_MS, look
+   * like a trade stream lagging the quotes; few measured, or short delays, do not.
    */
-  lag: { measured: number; p50Ms: number | null; p90Ms: number | null; over250: number | null; lookbackMs: number };
+  lag: { disagreeing: number; measured: number; p50Ms: number | null; p90Ms: number | null; over250: number | null; lookbackMs: number };
   /** Prints whose type is neither 0 nor 1, by type ("none" when absent). */
   otherType: { prints: number; volume: number; types: Record<string, number> };
   quoteKeys: { first: string[] | null; seen: string[] };
@@ -138,6 +143,7 @@ export class SideCheck {
   private cleared: Array<[number, number]> = [];
   private readonly lagBuckets = new Array<number>(Math.floor(SIDE_CHECK.LAG_LOOKBACK_MS / SIDE_CHECK.LAG_BUCKET_MS) + 1).fill(0);
   private lagMeasured = 0;
+  private lagDisagreeing = 0;
   private lagOver = 0;
   private readonly other = { prints: 0, volume: 0, types: {} as Record<string, number> };
   private firstKeys: string[] | null = null;
@@ -223,7 +229,7 @@ export class SideCheck {
     const notes: string[] = [];
     if ((verdict === "PASS" && direction !== "matches") || (verdict === "REVERSED" && direction !== "reversed")) {
       notes.push(`the tick test reads ${direction} (buy ${pct(tickTest.buy.agreeShare)}, sell ${pct(tickTest.sell.agreeShare)} agree) against a ${verdict} on quotes: check before relying on sides`);
-      reasons = [`the quote rule reads ${verdict} but the tick test reads ${direction}: the two checks disagree (a trade stream lagging the quotes flips the quote rule; see lag), so no verdict on the mapping`];
+      reasons = [`the quote rule reads ${verdict} but the tick test reads ${direction}: the two checks disagree (a trade stream lagging the quotes flips the quote rule: see lag, how far the disagreeing prints arrived behind the quote change that moved off their price), so no verdict on the mapping`];
       verdict = "NOT_CLEAN";
     }
     if (this.skipped.staleQuote > 0) notes.push(`the quote feed was silent for over ${SIDE_CHECK.STALE_QUOTE_MS} ms while ${this.skipped.staleQuote} prints arrived; they were left out of the quote rule`);
@@ -253,7 +259,7 @@ export class SideCheck {
       for (let i = 0; i < this.lagBuckets.length; i++) if ((sum += this.lagBuckets[i]) >= target) return i * SIDE_CHECK.LAG_BUCKET_MS;
       return SIDE_CHECK.LAG_LOOKBACK_MS;
     };
-    return { measured: n, p50Ms: n ? at(0.5) : null, p90Ms: n ? at(0.9) : null, over250: n ? this.lagOver / n : null, lookbackMs: SIDE_CHECK.LAG_LOOKBACK_MS };
+    return { disagreeing: this.lagDisagreeing, measured: n, p50Ms: n ? at(0.5) : null, p90Ms: n ? at(0.9) : null, over250: n ? this.lagOver / n : null, lookbackMs: SIDE_CHECK.LAG_LOOKBACK_MS };
   }
 
   /** Settle the prints whose after-window closed before `at`. */
@@ -295,13 +301,16 @@ export class SideCheck {
       return;
     }
     if (this.direction !== null) add(this.tick[side], volume, (side === "buy") === (this.direction === "up"));
-    this.measureLag(at, price);
     const { bid, ask } = this;
     if (bid === null || ask === null) return void this.skipped.noQuote++;
     if (this.lastQuoteAt !== null && at - this.lastQuoteAt > SIDE_CHECK.STALE_QUOTE_MS) return void this.skipped.staleQuote++;
     if (bid >= ask) return void this.skipped.lockedOrCrossed++;
     if (price > bid && price < ask) return void this.skipped.insideSpread++;
     const agree = side === "buy" ? price >= ask : price <= bid;
+    if (!agree) {
+      this.lagDisagreeing++;
+      this.measureLag(at, price);
+    }
     const stable = this.lastChangeAt === null || at - this.lastChangeAt > SIDE_CHECK.STABLE_MS;
     this.pending.push({ at, side, volume, agree, stable });
   }

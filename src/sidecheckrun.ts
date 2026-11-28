@@ -55,8 +55,9 @@ export function exitCodeOf(verdict: SideReport["verdict"]): number {
 const side = (name: string, t: SideTally) => `${name} ${t.prints} prints ${t.agreeShare === null ? "n/a" : `${(t.agreeShare * 100).toFixed(1)}%`} agree`;
 
 function lagText(l: SideReport["lag"]): string {
-  if (l.p50Ms === null || l.p90Ms === null || l.over250 === null) return `lag behind the clearing quote n/a (${l.measured} prints)`;
-  return `lag behind the clearing quote p50 ${l.p50Ms} ms, p90 ${l.p90Ms} ms, ${(l.over250 * 100).toFixed(1)}% over 250 ms (${l.measured} prints)`;
+  const of = `${l.measured} of ${l.disagreeing} disagreeing prints`;
+  if (l.p50Ms === null || l.p90Ms === null || l.over250 === null) return `lag of disagreeing prints behind the clearing quote n/a (${of})`;
+  return `lag of disagreeing prints behind the clearing quote p50 ${l.p50Ms} ms, p90 ${l.p90Ms} ms, ${(l.over250 * 100).toFixed(1)}% over 250 ms (${of})`;
 }
 
 /** One stderr line: the verdict, its reasons, the per-side figures, the tick-test note and the lag. */

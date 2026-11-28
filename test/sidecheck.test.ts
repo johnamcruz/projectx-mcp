@@ -335,7 +335,29 @@ describe("SideCheck: a trade stream lagging the quotes", () => {
     expect(r.lag.over250).toBe(1);
     // Prints that arrive before their quote change (or clear nothing) have no preceding change at their price.
     const clean = steady(100).report();
-    expect(clean.lag).toEqual({ measured: 0, p50Ms: null, p90Ms: null, over250: null, lookbackMs: 2000 });
+    expect(clean.lag).toEqual({ disagreeing: 0, measured: 0, p50Ms: null, p90Ms: null, over250: null, lookbackMs: 2000 });
+  });
+
+  it("a stream with no lag and a flickering quote measures no lag: only disagreeing prints are measured", () => {
+    // Every trade arrives before the quote change it causes; the bid and ask flicker a tick away and back.
+    const s = stream().quote({ bestBid: 100, bestAsk: 100.25 });
+    for (let i = 0; i < 3000; i++) {
+      // The change follows its trade (here past the 250 ms window, so the print also counts as stable).
+      s.wait(300).trade(100.25, 0).wait(300).quote({ bestAsk: 100.5 }).wait(300).quote({ bestAsk: 100.25 });
+      s.wait(300).trade(100, 1).wait(300).quote({ bestBid: 99.75 }).wait(300).quote({ bestBid: 100 });
+    }
+    const r = s.wait(300).report();
+    expect(r.verdict).toBe("PASS");
+    expect(r.lag).toMatchObject({ disagreeing: 0, measured: 0, p50Ms: null });
+  });
+
+  it("the lag measures disagreeing prints only, against the latest change that moved a side off their price", () => {
+    // An agreeing buy at a price vacated 300 ms earlier is not measured; a disagreeing one is, from the latest vacate.
+    const s = stream().quote({ bestBid: 100, bestAsk: 100.25 }).wait(100).quote({ bestAsk: 100.5 }).wait(100).quote({ bestAsk: 100.25 });
+    s.wait(300).trade(100.25, 0);
+    expect(s.report().lag).toMatchObject({ disagreeing: 0, measured: 0 });
+    s.wait(50).quote({ bestBid: 100.25, bestAsk: 100.5 }).wait(40).trade(100.25, 0);
+    expect(s.report().lag).toMatchObject({ disagreeing: 1, measured: 1, p50Ms: 40 });
   });
 
   it("the lag percentiles come from the measured delays", () => {
@@ -346,11 +368,12 @@ describe("SideCheck: a trade stream lagging the quotes", () => {
       ask += 0.25;
     }
     // A print at a price no quote change moved off is not counted.
-    s.wait(3000).quote({ bestBid: ask, bestAsk: ask + 0.25 }).wait(10).trade(ask + 5, 0);
+    s.wait(3000).quote({ bestBid: ask, bestAsk: ask + 0.25 }).wait(10).trade(ask + 5, 1);
     ask += 0.25;
     // A change more than the look-back before the print is not counted.
     s.wait(3000).quote({ bestBid: ask, bestAsk: ask + 0.25 }).wait(2001).trade(ask, 0);
     const r = s.report();
+    expect(r.lag.disagreeing).toBe(12);
     expect(r.lag.measured).toBe(10);
     expect(r.lag.p50Ms).toBe(50);
     expect(r.lag.p90Ms).toBe(90);

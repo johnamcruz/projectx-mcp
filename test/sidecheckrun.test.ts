@@ -183,14 +183,14 @@ describe("side check run", () => {
       all: { buy: { prints: 1, volume: 1, agreePrints: 1, agreeVolume: 1, agreeShare: 1 }, sell: { prints: 0, volume: 0, agreePrints: 0, agreeVolume: 0, agreeShare: null } },
       tickTest: { buy: { prints: 0, volume: 0, agreePrints: 0, agreeVolume: 0, agreeShare: null }, sell: { prints: 0, volume: 0, agreePrints: 0, agreeVolume: 0, agreeShare: null }, direction: "reversed" },
       skipped: { noQuote: 0, lockedOrCrossed: 0, insideSpread: 0, badItems: 0, stalePrint: 4, staleQuote: 5 },
-      lag: { measured: 7, p50Ms: 30, p90Ms: 300, over250: 0.2, lookbackMs: 2000 },
+      lag: { disagreeing: 9, measured: 7, p50Ms: 30, p90Ms: 300, over250: 0.2, lookbackMs: 2000 },
       otherType: { prints: 0, volume: 0, types: {} }, quoteKeys: { first: null, seen: [] }, quotes: 0, prints: 1, settings: {},
     } as unknown as SideReport;
     const line = summaryLine(NQ, r);
     expect(line).toMatch(/reason: the quote rule reads PASS but the tick test reads reversed/);
     expect(line).toMatch(/note: the tick test reads reversed/);
     expect(line).not.toMatch(/all-prints figure/);
-    expect(line).toMatch(/lag behind the clearing quote p50 30 ms, p90 300 ms, 20\.0% over 250 ms \(7 prints\)/);
+    expect(line).toMatch(/lag of disagreeing prints behind the clearing quote p50 30 ms, p90 300 ms, 20\.0% over 250 ms \(7 of 9 disagreeing prints\)/);
     expect(line).toMatch(/stale prints 4, stale quote 5/);
   });
 
@@ -203,7 +203,7 @@ describe("side check run", () => {
     expect(line).toMatch(/all buy 0 prints/);
     expect(line).toMatch(/tick test unclear/);
     expect(line).toMatch(/other types 0 prints/);
-    expect(line).toMatch(/lag behind the clearing quote n\/a \(0 prints\)/);
+    expect(line).toMatch(/lag of disagreeing prints behind the clearing quote n\/a \(0 of 0 disagreeing prints\)/);
     run.stop();
   });
 });
