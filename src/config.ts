@@ -1,5 +1,6 @@
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { FOOTPRINT_IMBALANCE_RATIO } from "./orderflow.js";
 
 export interface Config {
   username: string;
@@ -165,6 +166,24 @@ export function barFields(largePrint: number): Record<string, BarFieldEntry> {
     },
     "flow.largeBuy": { per: "flow.volume", digits: 3, meaning: large("buyer") },
     "flow.largeSell": { per: "flow.volume", digits: 3, meaning: large("seller") },
+    "flow.delta": {
+      meaning: "Buyer-initiated minus seller-initiated traded volume in this bar, in contracts: positive = buyers were the aggressors, negative = sellers. Null when the bar is not complete.",
+    },
+    "flow.cvd": {
+      meaning:
+        "Buyer- minus seller-initiated volume summed from the session start (17:00 CT) to this bar's close: falling = sellers have been the aggressors this session. Null when the bar or any minute since the session start is incomplete.",
+    },
+    "flow.rthCvd": {
+      meaning:
+        "Same sum from 08:30 CT, the regular session open (exchange time), to this bar's close. Null for a bar ending at or before 08:30 CT or starting at or after 15:00 CT, or when any minute since 08:30 CT is incomplete.",
+    },
+    "flow.poc": { meaning: "Price with the most traded volume in this bar (ties go to the price nearest the bar's vwap, then the lower). Null when the bar is not complete or its per-price volume is unavailable." },
+    "flow.stackedBuy": {
+      meaning: `Longest run of consecutive price levels in this bar where buy aggression is at least ${FOOTPRINT_IMBALANCE_RATIO}x the sell aggression one tick below (buyers pressing); 0 = none. Prices in stackedBuyLow/High. Null when unavailable.`,
+    },
+    "flow.stackedSell": {
+      meaning: `Longest run of consecutive price levels in this bar where sell aggression is at least ${FOOTPRINT_IMBALANCE_RATIO}x the buy aggression one tick above (sellers pressing); 0 = none. Prices in stackedSellLow/High. Null when unavailable.`,
+    },
   };
 }
 

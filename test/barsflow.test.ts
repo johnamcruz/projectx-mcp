@@ -6,7 +6,7 @@ import { FlowFeed } from "../src/flowfeed.js";
 import { FlowWriter } from "../src/flowstore.js";
 import { BARS_FLOW_BUDGET_MS, BARS_FLOW_WAIT_MS, FLOW_SOURCE_ROOT, barsWithFlow, flowSourceContract } from "../src/flowtools.js";
 import { loadConfig } from "../src/config.js";
-import { EMPTY_BAR_FLOW, MINUTE_MS, addPrint, barFlow, flowWindow, newBucket, recordOf, type MinuteRecord } from "../src/orderflow.js";
+import { EMPTY_BAR_FLOW, EMPTY_BAR_READS, MINUTE_MS, addPrint, barFlow, flowWindow, newBucket, recordOf, type MinuteRecord } from "../src/orderflow.js";
 import { OK, fakeClock, fakeFlowHub, setup } from "./helpers.js";
 
 const S = Date.UTC(2026, 9, 12, 22, 0); // 17:00 CT session start
@@ -137,8 +137,11 @@ describe("get_bars includeOrderFlow", () => {
     expect([b2.t, b4.t, b6.t]).toEqual([iso(S + 2 * MINUTE_MS), iso(S + 4 * MINUTE_MS), iso(S + 6 * MINUTE_MS)]);
     expect(b2).toMatchObject({ o: 1, v: 10 });
     // The bar holding the first, partial minute after the subscribe has no flow.
-    expect(b2.flow).toEqual({ ...EMPTY_BAR_FLOW, windows: { "1": { ofiTrade: null, delta: null }, "2": { ofiTrade: null, delta: null } } });
+    expect(b2.flow).toEqual({ ...EMPTY_BAR_FLOW, ...EMPTY_BAR_READS, windows: { "1": { ofiTrade: null, delta: null }, "2": { ofiTrade: null, delta: null } } });
+    // cvd/rthCvd: the subscription began mid-session, so the session is not fully known; no tick size is served here, so no stacked runs.
     expect(b4.flow).toEqual({
+      ...EMPTY_BAR_READS,
+      poc: 100,
       bv: 14,
       sv: 3,
       delta: 11,
@@ -185,7 +188,7 @@ describe("get_bars includeOrderFlow", () => {
     const res = await call("get_bars", { contractId: NQ, unit: "hour", unitNumber: 1, includeOrderFlow: true });
     expect(res.data.orderFlow).toMatchObject({ sourceContractId: NQ, windows: [] });
     expect(res.data.bars[0].flow).toMatchObject({ bv: 60, sv: 0, trades: 60, complete: true, windows: {} });
-    expect(res.data.bars[1].flow).toEqual({ ...EMPTY_BAR_FLOW, windows: {} });
+    expect(res.data.bars[1].flow).toEqual({ ...EMPTY_BAR_FLOW, ...EMPTY_BAR_READS, windows: {} });
   });
 
   it("other units, a server without a feed, and a refused subscription give empty flow with a note", async () => {
@@ -216,7 +219,7 @@ describe("get_bars includeOrderFlow", () => {
     const { call } = await barsSetup({ rawTimes: [iso(S + 2 * MINUTE_MS), "not a time"] });
     const res = await call("get_bars", { contractId: MNQ, includeOrderFlow: true, flowWindows: [1] });
     const bad = res.data.bars.find((b: any) => b.t === "not a time");
-    expect(bad.flow).toEqual({ ...EMPTY_BAR_FLOW, windows: { "1": { ofiTrade: null, delta: null } } });
+    expect(bad.flow).toEqual({ ...EMPTY_BAR_FLOW, ...EMPTY_BAR_READS, windows: { "1": { ofiTrade: null, delta: null } } });
     expect(res.data.bars).toHaveLength(2);
     expect(res.data.orderFlow.recorded).toBe("off (PROJECTX_FLOW_DIR not set)");
   });
@@ -372,7 +375,7 @@ describe("get_bars order flow: bounds", () => {
     const res = await barsWithFlow({ config, flow, now: Date.now, warn: () => {} }, MNQ, bars, "minute", 1, [2], 50);
     expect(Date.now() - t0).toBeLessThan(1_000);
     expect(res.orderFlow.note).toBe(`Order flow for ${NQ} took longer than 50 ms; the bars come without it.`);
-    expect(res.bars).toEqual([{ t: iso(S), flow: { ...EMPTY_BAR_FLOW, windows: { "2": { ofiTrade: null, delta: null } } } }]);
+    expect(res.bars).toEqual([{ t: iso(S), flow: { ...EMPTY_BAR_FLOW, ...EMPTY_BAR_READS, windows: { "2": { ofiTrade: null, delta: null } } } }]);
   });
 
   it("an error while reading the minutes gives empty flow and a note, not a failed call", async () => {

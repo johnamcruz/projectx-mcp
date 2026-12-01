@@ -730,6 +730,29 @@ export interface FootprintBar {
   sources: Array<"live" | "recorded">;
 }
 
+/** Footprint imbalance ratio get_footprint defaults to; the bar's stacked-imbalance fields use it too. */
+export const FOOTPRINT_IMBALANCE_RATIO = 3;
+
+/**
+ * Point of control: the price with the most volume; a tie goes to the price nearest `vwap`, then to the lower price.
+ * Null with no levels.
+ */
+export function pointOfControl(levels: ReadonlyArray<{ price: number; bidVolume: number; askVolume: number }>, vwap: number): number | null {
+  let poc: number | null = null;
+  let pocVol = -1;
+  for (const l of levels) {
+    const v = l.bidVolume + l.askVolume;
+    const better =
+      v > pocVol ||
+      (v === pocVol && poc !== null && (Math.abs(l.price - vwap) < Math.abs(poc - vwap) - 1e-9 || (Math.abs(Math.abs(l.price - vwap) - Math.abs(poc - vwap)) <= 1e-9 && l.price < poc)));
+    if (better) {
+      pocVol = v;
+      poc = l.price;
+    }
+  }
+  return poc;
+}
+
 /** One footprint bar from its minutes' records (a missing minute makes it incomplete). */
 export function footprintBar(start: number, barMinutes: number, records: Array<MinuteRecord | undefined>, tick: number | null, ratio: number): FootprintBar {
   const vap = new Map<number, [number, number]>();
@@ -769,20 +792,8 @@ export function footprintBar(start: number, barMinutes: number, records: Array<M
     pv += v * l.price;
     delta += l.askVolume - l.bidVolume;
   }
-  // POC: the price with the most volume; a tie goes to the price nearest the bar's VWAP, then to the lower price.
   const vwap = volume > 0 ? pv / volume : 0;
-  let poc: number | null = null;
-  let pocVol = -1;
-  for (const l of levels) {
-    const v = l.bidVolume + l.askVolume;
-    const better =
-      v > pocVol ||
-      (v === pocVol && poc !== null && (Math.abs(l.price - vwap) < Math.abs(poc - vwap) - 1e-9 || (Math.abs(Math.abs(l.price - vwap) - Math.abs(poc - vwap)) <= 1e-9 && l.price < poc)));
-    if (better) {
-      pocVol = v;
-      poc = l.price;
-    }
-  }
+  const poc = pointOfControl(levels, vwap);
   return { t: new Date(start).toISOString(), complete, minutes: barMinutes, volume, delta, poc, levels, sources: [...sources] };
 }
 
@@ -901,4 +912,133 @@ export function flowWindow(spanFlow: (start: number) => BarFlow, start: number, 
     sv += f.sv!;
   }
   return { ofiTrade: bv + sv > 0 ? (bv - sv) / (bv + sv) : null, delta: bv - sv };
+}
+
+/** The regular session of the trading day that starts at `sessionStart` (17:00 CT): 08:30 and 15:00 America/Chicago, in exchange time. */
+const rthCache = new Map<number, { open: number; close: number }>();
+export function rthWindow(sessionStart: number): { open: number; close: number } {
+  let w = rthCache.get(sessionStart);
+  if (w) return w;
+  // 12 h after a 17:00 CT start is 05:00 CT of the trading day's calendar date, clear of any DST change.
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit" })
+      .formatToParts(new Date(sessionStart + 12 * 3600_000))
+      .map((x) => [x.type, x.value]),
+  );
+  const at = (h: number, min: number) => {
+    const naive = Date.UTC(Number(p.year), Number(p.month) - 1, Number(p.day), h, min);
+    const offsetAt = (t: number) => new Date(new Date(t).toLocaleString("en-US", { timeZone: "America/Chicago" })).getTime() - new Date(new Date(t).toLocaleString("en-US", { timeZone: "UTC" })).getTime();
+    const first = naive - offsetAt(naive);
+    return naive - offsetAt(first);
+  };
+  w = { open: at(8, 30), close: at(15, 0) };
+  if (rthCache.size > 512) rthCache.clear();
+  rthCache.set(sessionStart, w);
+  return w;
+}
+
+/**
+ * Cumulative delta from the regular session open (08:30 America/Chicago) of each minute's trading day, through that
+ * minute. Null before the open and from the first missing or incomplete minute at or after it. Not reset at 15:00.
+ */
+export function rthCumulativeDeltas(byMinute: ReadonlyMap<number, MinuteRecord>, from: number, to: number): Map<number, number | null> {
+  const out = new Map<number, number | null>();
+  let session = NaN;
+  let sum: number | null = null;
+  let s = NaN;
+  let nextHour = -Infinity;
+  for (let t = minuteOf(from); t <= to; t += MINUTE_MS) {
+    if (t >= nextHour) {
+      s = tradingDayStart(new Date(t)).getTime();
+      nextHour = Math.floor(t / 3600_000) * 3600_000 + 3600_000;
+    }
+    if (s !== session) {
+      session = s;
+      sum = null;
+    }
+    const { open } = rthWindow(s);
+    if (t < open) {
+      out.set(t, null);
+      continue;
+    }
+    if (t === open) sum = 0;
+    const r = byMinute.get(t);
+    sum = sum !== null && r?.complete ? sum + r.bv - r.sv : null;
+    out.set(t, sum);
+  }
+  return out;
+}
+
+/** The bar's session reads: cumulative delta, point of control and stacked imbalances (all null unless the bar is complete). */
+export interface BarReads {
+  /** Session cumulative delta (from 17:00 CT) through the bar's last minute. */
+  cvd: number | null;
+  /** Cumulative delta from 08:30 CT through the bar's last minute; null for a bar ending at or before 08:30 or starting at or after 15:00 CT. */
+  rthCvd: number | null;
+  poc: number | null;
+  stackedBuy: number | null;
+  stackedBuyLow: number | null;
+  stackedBuyHigh: number | null;
+  stackedSell: number | null;
+  stackedSellLow: number | null;
+  stackedSellHigh: number | null;
+}
+
+export const EMPTY_BAR_READS: Readonly<BarReads> = Object.freeze({
+  cvd: null, rthCvd: null, poc: null, stackedBuy: null, stackedBuyLow: null, stackedBuyHigh: null, stackedSell: null, stackedSellLow: null, stackedSellHigh: null,
+});
+
+/** The longest run of consecutive ticks among the flagged levels (the higher run on a tie): {length, low, high}. */
+function longestRun(flagged: Array<{ idx: number; price: number }>): { length: number; low: number | null; high: number | null } {
+  const sorted = [...flagged].sort((a, b) => a.idx - b.idx);
+  let best = { length: 0, low: null as number | null, high: null as number | null };
+  let i = 0;
+  while (i < sorted.length) {
+    let j = i;
+    while (j + 1 < sorted.length && sorted[j + 1].idx === sorted[j].idx + 1) j++;
+    const length = j - i + 1;
+    if (length >= best.length) best = { length, low: sorted[i].price, high: sorted[j].price };
+    i = j + 1;
+  }
+  return best;
+}
+
+/**
+ * The reads for the complete bar [start, start + minutes): cvd and rthCvd from the session maps, poc and the stacked
+ * imbalances from the minutes' per-price records (the footprint's levels at FOOTPRINT_IMBALANCE_RATIO). Footprint
+ * fields are null when any minute's per-price volume does not add up to its sided volume (data unavailable), and the
+ * stacked ones also without a tick size. `vwap` is the bar's flow vwap.
+ */
+export function barReads(
+  byMinute: ReadonlyMap<number, MinuteRecord>,
+  start: number,
+  minutes: number,
+  vwap: number | null,
+  tick: number | null,
+  cvd: ReadonlyMap<number, number | null>,
+  rthCvd: ReadonlyMap<number, number | null>,
+): BarReads {
+  const last = start + (minutes - 1) * MINUTE_MS;
+  const end = start + minutes * MINUTE_MS;
+  const { open, close } = rthWindow(tradingDayStart(new Date(last)).getTime());
+  const reads: BarReads = {
+    ...EMPTY_BAR_READS,
+    cvd: cvd.get(last) ?? null,
+    rthCvd: end <= open || start >= close ? null : (rthCvd.get(last) ?? null),
+  };
+  const records = Array.from({ length: minutes }, (_, k) => byMinute.get(start + k * MINUTE_MS));
+  const available = records.every((r) => {
+    if (!r) return false;
+    let sided = 0;
+    for (const [, bid, ask] of r.vap) sided += bid + ask;
+    return Math.abs(sided - (r.bv + r.sv)) < 1e-9;
+  });
+  if (!available) return reads;
+  const fp = footprintBar(start, minutes, records, tick, FOOTPRINT_IMBALANCE_RATIO);
+  reads.poc = pointOfControl(fp.levels, vwap ?? 0);
+  if (!tick) return reads;
+  const flagged = (f: "buyImbalance" | "sellImbalance") => fp.levels.filter((l) => l[f]).map((l) => ({ idx: Math.round(l.price / tick), price: l.price }));
+  const buy = longestRun(flagged("buyImbalance"));
+  const sell = longestRun(flagged("sellImbalance"));
+  return { ...reads, stackedBuy: buy.length, stackedBuyLow: buy.low, stackedBuyHigh: buy.high, stackedSell: sell.length, stackedSellLow: sell.low, stackedSellHigh: sell.high };
 }
