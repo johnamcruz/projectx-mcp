@@ -226,8 +226,20 @@ describe("FlowFeed minutes", () => {
     clock.t = M0 + FLOW_LIMITS.historyMs + 5 * MINUTE_MS;
     hub.trade(C, trade(clock.t, 100, 1, 0));
     await feed.tick();
-    expect(feed.records(C, M0, M0).length).toBe(1);
-    expect(feed.records(C, M0, M0)[0].bv).toBe(0);
+    // A pruned minute is unknown: it is not emitted (as an empty complete one), so a merge falls back to recorded rows.
+    expect(feed.records(C, M0, M0)).toEqual([]);
+  });
+
+  it("emits from the minute that ends at or after the prune line: the line on a minute boundary keeps the minute before it, a line inside a minute drops it", async () => {
+    // prune() drops a bucket once its end is before now - 24 h, so records() must start exactly where prune() keeps minutes.
+    for (const [off, firstKept] of [[0, -MINUTE_MS], [30_000, 0]]) {
+      const { feed, clock } = make();
+      await feed.ensure(C);
+      clock.t = M0 + 2 * 24 * 3600_000 + off;
+      const line = clock.t - FLOW_LIMITS.historyMs;
+      const rows = feed.records(C, line - 5 * MINUTE_MS, line + 5 * MINUTE_MS);
+      expect(rows[0].t).toBe(M0 + 24 * 3600_000 + firstKept);
+    }
   });
 
   it("skips malformed payloads and counts bad timestamps; events for other contracts are ignored", async () => {

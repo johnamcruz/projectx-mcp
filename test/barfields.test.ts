@@ -6,12 +6,12 @@ import { setup } from "./helpers.js";
 
 /**
  * get_server_config's barFields: the server's own words for the bar fields a reader needs. The rules below are the
- * harness's broker MCP interface rules (its barFieldProblems), ported, plus its print limits (250 characters, 6 entries).
+ * harness's broker MCP interface rules (its barFieldProblems), ported, plus its print limits (250 characters; the entry limit is raised from 6 to 10 for the order-flow reads).
  */
 const PATH = /^[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)*$/;
 const DIGITS = /^[0-6]$/;
 const MEANING_MAX = 250;
-const ENTRIES_MAX = 6;
+const ENTRIES_MAX = 10;
 function barFieldProblems(v: unknown): string[] {
   if (v === null || typeof v !== "object" || Array.isArray(v)) return ["barFields is not an object"];
   const out: string[] = [];
@@ -35,17 +35,23 @@ const designed = (n: number | string) => ({
   "flow.complete": { meaning: "True when every minute of the bar is complete in this server's data; when false, the bar's other flow values are null and say nothing." },
   "flow.largeBuy": { per: "flow.volume", digits: 3, meaning: `Share (0 to 1) of the bar's traded volume in buyer-initiated prints of at least ${n} contracts each. Null when the bar is not complete or had no trades.` },
   "flow.largeSell": { per: "flow.volume", digits: 3, meaning: `Share (0 to 1) of the bar's traded volume in seller-initiated prints of at least ${n} contracts each. Null when the bar is not complete or had no trades.` },
+  "flow.delta": { meaning: "Buyer-initiated minus seller-initiated traded volume in this bar, in contracts: positive = buyers were the aggressors, negative = sellers. Null when the bar is not complete." },
+  "flow.cvd": { meaning: "Buyer- minus seller-initiated volume from the session start (17:00 CT) to this bar's close: sign = net aggressor side since the start, direction over recent bars = side aggressing lately. Null if any minute since the start is incomplete." },
+  "flow.rthCvd": { meaning: "Same sum from 08:30 CT, the regular session open, to this bar's close; given only for bars within 08:30-15:00 CT (exchange time): null for a bar ending at or before 08:30 or after 15:00, or when any minute since 08:30 is incomplete." },
+  "flow.poc": { meaning: "Price with the most traded volume in this bar (ties go to the price nearest the bar's vwap, then the lower). Null when the bar is not complete or its per-price volume is unavailable." },
+  "flow.stackedBuy": { meaning: "Longest run of consecutive price levels in this bar where buy aggression is at least 3x the sell aggression one tick below (buyers pressing); 0 = none. Prices in stackedBuyLow/High. Null when unavailable." },
+  "flow.stackedSell": { meaning: "Longest run of consecutive price levels in this bar where sell aggression is at least 3x the buy aggression one tick above (sellers pressing); 0 = none. Prices in stackedSellLow/High. Null when unavailable." },
 });
 
 const config = (env: Record<string, string> = {}) => loadConfig({ PROJECTX_USERNAME: "u", PROJECTX_API_KEY: "k", ...env });
 const at = (obj: unknown, path: string): unknown => path.split(".").reduce<any>((o, k) => (o !== null && typeof o === "object" && k in o ? o[k] : undefined), obj);
 
 describe("barFields", () => {
-  it("are the design's four entries, word for word, at the default threshold 10", () => {
+  it("are the design's ten entries, word for word, at the default threshold 10", () => {
     expect(barFields(10)).toEqual(designed(10));
     expect(publicConfig(config()).barFields).toEqual(designed(10));
     // The lengths the review measured with the threshold at 10.
-    expect(Object.values(barFields(10)).map((e) => e.meaning.length)).toEqual([247, 134, 150, 151]);
+    expect(Object.values(barFields(10)).map((e) => e.meaning.length)).toEqual([247, 134, 150, 151, 173, 237, 232, 182, 204, 206]);
   });
 
   it("carry the large-print threshold in effect", () => {
@@ -78,7 +84,7 @@ describe("barFields", () => {
       { "flow.x": { ...ok, digits: 7 } },
       { "flow.x": { ...ok, digits: 1.5 } },
       { "flow.x": null },
-      Object.fromEntries(Array.from({ length: 7 }, (_, i) => [`f${i}`, ok])),
+      Object.fromEntries(Array.from({ length: 11 }, (_, i) => [`f${i}`, ok])),
     ]) expect(barFieldProblems(bad)).not.toEqual([]);
     expect(barFieldProblems({ "flow.x": { meaning: "x".repeat(250), per: "v", digits: 0 } })).toEqual([]);
   });

@@ -12,6 +12,12 @@ import { FLOW_LIMITS, type FlowFeed } from "./flowfeed.js";
 import { readRecorded, readRecordedCsv } from "./flowstore.js";
 import {
   EMPTY_BAR_FLOW,
+  EMPTY_BAR_READS,
+  FOOTPRINT_IMBALANCE_RATIO,
+  barReads,
+  rthCumulativeDeltas,
+  rthWindow,
+  type BarReads,
   MINUTE_MS,
   barFlow,
   cumulativeDeltas,
@@ -69,8 +75,10 @@ export function flowSourceContract(contractId: string): string {
 export const BARS_FLOW_WAIT_MS = 1_000;
 /** The order-flow part of get_bars (contract check, subscribe, recorded read) adds at most this; then the bars get empty flow. */
 export const BARS_FLOW_BUDGET_MS = 3_000;
+/** cvd and rthCvd are given for bars of the sessions of this many calendar days before now's trading day, and of that day. */
+export const SESSION_READ_DAYS = 4;
 
-export type BarWithFlow<B> = B & { flow: BarFlow & { windows: Record<string, { ofiTrade: number | null; delta: number | null }> } };
+export type BarWithFlow<B> = B & { flow: BarFlow & BarReads & { windows: Record<string, { ofiTrade: number | null; delta: number | null }> } };
 
 /**
  * get_bars' opt-in order flow: each bar [t, t + span) gets the sum of its
@@ -94,7 +102,7 @@ export async function barsWithFlow<B extends { t: string }>(
   const lp = d.config.flowLargePrint;
   const info = { sourceContractId: source, largePrint: lp, windows };
   const noWindows = () => Object.fromEntries(windows.map((n) => [String(n), { ofiTrade: null, delta: null }]));
-  const plain = (note: string) => ({ bars: bars.map((b) => ({ ...b, flow: { ...EMPTY_BAR_FLOW, windows: noWindows() } })), orderFlow: { ...info, note } });
+  const plain = (note: string) => ({ bars: bars.map((b) => ({ ...b, flow: { ...EMPTY_BAR_FLOW, ...EMPTY_BAR_READS, windows: noWindows() } })), orderFlow: { ...info, note } });
   const minutes = unit === "minute" ? unitNumber : unit === "hour" ? unitNumber * 60 : null;
   if (minutes === null) return plain("Order flow is built from minutes: only minute and hour bars carry it.");
   if (!d.flow) return plain("Order flow is not available on this server.");
@@ -145,12 +153,60 @@ async function withFlow<B extends { t: string }>(
     if (!f) memo.set(start, (f = barFlow(byMinute, start, minutes, lp)));
     return f;
   };
+  // cvd and rthCvd are served only for bars of the last SESSION_READ_DAYS calendar days' sessions (from the session that
+  // contains "now's trading day start minus 4 days", 2 h of slack for a DST change): enough for a weekend or a Monday
+  // holiday, and the sums run over those sessions' minutes only, so the work never grows with the age or number of bars.
+  const lastOf = (start: number) => start + (minutes - 1) * MINUTE_MS;
+  const today = tradingDayStart(new Date(d.now())).getTime();
+  const floor = tradingDayStart(new Date(today - SESSION_READ_DAYS * 24 * 3600_000 + 2 * 3600_000)).getTime();
+  const ceil = today + 2 * 24 * 3600_000;
+  const inReach = (start: number) => Number.isFinite(start) && lastOf(start) >= floor && lastOf(start) < ceil;
+  const reach = starts.filter(inReach);
+  const notes: string[] = [];
+  const sessionRead = { rows: 0, truncated: false, error: null as string | null };
+  let all: ReadonlyMap<number, MinuteRecord> = byMinute;
+  let cvd = new Map<number, number | null>();
+  let rthCvd = new Map<number, number | null>();
+  const sessions: Array<{ start: number; open: number; close: number }> = [];
+  if (reach.length) {
+    const sessionFrom = Math.max(floor, tradingDayStart(new Date(Math.min(...reach))).getTime());
+    const sessionTo = Math.max(...reach.map(lastOf));
+    // A truncated JSONL read leaves holes the CSV (small rows) may fill, so then the CSV is read for the whole range.
+    const csvTo = typeof recorded === "object" && recorded.truncated ? sessionTo + MINUTE_MS : Math.min(from, sessionTo + MINUTE_MS);
+    try {
+      const rows = await sessionMinutes(d, flow, source, sessionFrom, csvTo, sessionRead);
+      all = mergeRecords([...byMinute.values()], rows);
+    } catch (e) {
+      notes.push("cvd and rthCvd are null: reading the session minutes failed.");
+      d.warn(`order flow: reading the session minutes for ${source} failed: ${e instanceof Error ? e.message : String(e)}`);
+    }
+    if (sessionRead.error) notes.push(`The recorder's CSV could not be read (${sessionRead.error}): cvd and rthCvd are null unless live data covers the session.`);
+    else if (sessionRead.truncated) notes.push("The recorder's CSV read hit its size bound: cvd and rthCvd are null unless the minutes since the session start were found.");
+    if (sessionRead.error || sessionRead.truncated) d.warn(`order flow: the session minutes for ${source} are incomplete: ${notes[notes.length - 1]}`);
+    cvd = cumulativeDeltas(all, sessionFrom, sessionTo);
+    rthCvd = rthCumulativeDeltas(all, sessionFrom, sessionTo);
+    for (let s = sessionFrom; s <= sessionTo; s = tradingDayStart(new Date(s + 30 * 3600_000)).getTime()) sessions.push({ start: s, ...rthWindow(s) });
+  }
+  if (reach.length < starts.length) notes.push(`cvd and rthCvd are given only for bars of the last ${SESSION_READ_DAYS} calendar days' sessions (from ${new Date(floor).toISOString()}); other bars have them null.`);
+  // The tick size is never awaited here: a cached one is used, else the stacked fields are null for this call and the lookup warms in the background.
+  const tick = flow.cachedTick?.(source) ?? null;
+  if (tick === null) flow.warmTick?.(source);
+  // Every bar in reach has a session starting at or before its last minute (the list starts at the earliest such session).
+  const sessionOf = (last: number) => {
+    let found: (typeof sessions)[number] | null = null;
+    for (const x of sessions) if (x.start <= last) found = x;
+    return found;
+  };
   const out = bars.map((b) => {
     // A time that does not parse (NaN) finds no minutes: empty flow and null windows.
     const start = Date.parse(b.t);
-    return { ...b, flow: { ...spanFlow(start), windows: Object.fromEntries(windows.map((n) => [String(n), flowWindow(spanFlow, start, span, n)])) } };
+    const f = spanFlow(start);
+    const reads = f.complete ? barReads(all, start, minutes, f.vwap, tick, cvd, rthCvd, inReach(start) ? sessionOf(lastOf(start)) : null) : { ...EMPTY_BAR_READS };
+    return { ...b, flow: { ...f, ...reads, windows: Object.fromEntries(windows.map((n) => [String(n), flowWindow(spanFlow, start, span, n)])) } };
   });
-  return { bars: out, orderFlow: { ...info, recorded, note: `${COMPLETE} ${DATA_STARTS}` } };
+  const recordedOut =
+    typeof recorded === "object" ? { ...recorded, truncated: recorded.truncated || sessionRead.truncated, error: recorded.error ?? sessionRead.error } : recorded;
+  return { bars: out, orderFlow: { ...info, recorded: recordedOut, note: `${COMPLETE} ${DATA_STARTS}`, ...(notes.length ? { sessionNote: notes.join(" ") } : {}), ...(tick === null ? { tickNote: "The contract's tick size is not known yet: stacked fields are null in this answer." } : {}) } };
 }
 
 /** Live records for [from, to], merged with the recorder's complete minutes (JSONL, this window only) when PROJECTX_FLOW_DIR is set. */
@@ -161,6 +217,31 @@ async function mergedMinutes(d: FlowToolDeps, flow: FlowFeed, id: string, from: 
   const byMinute = mergeRecords(live, rec?.records ?? []);
   const recorded = rec ? { rows: rec.records.length, truncated: rec.truncated, error: rec.error } : "off (PROJECTX_FLOW_DIR not set)";
   return { byMinute, recorded };
+}
+
+/**
+ * Buy/sell volume per minute from the session start up to `before` (exclusive), for the
+ * cumulative delta: live minutes plus the recorder's small CSV rows (not the JSONL).
+ * `diag` collects what the CSV read reported (rows, a size-bound truncation, an error).
+ */
+async function sessionMinutes(
+  d: FlowToolDeps,
+  flow: FlowFeed,
+  id: string,
+  sessionFrom: number,
+  before: number,
+  diag?: { rows: number; truncated: boolean; error: string | null },
+): Promise<MinuteRecord[]> {
+  if (sessionFrom >= before) return [];
+  const live = flow.records(id, sessionFrom, before - MINUTE_MS);
+  if (!d.config.flowDir) return live;
+  const csv = await readRecordedCsv(d.config.flowDir, id, sessionFrom, before - MINUTE_MS);
+  if (diag) {
+    diag.rows = csv.records.length;
+    diag.truncated = csv.truncated;
+    diag.error = csv.error;
+  }
+  return [...mergeRecords(live, csv.records).values()];
 }
 
 export function registerFlowTools(server: McpServer, d: FlowToolDeps): void {
@@ -175,18 +256,6 @@ export function registerFlowTools(server: McpServer, d: FlowToolDeps): void {
   }
 
   const merged = (flow: FlowFeed, id: string, from: number, to: number) => mergedMinutes(d, flow, id, from, to);
-
-  /**
-   * Buy/sell volume per minute from the session start up to `before`, for the
-   * cumulative delta: live minutes plus the recorder's small CSV rows (not the JSONL).
-   */
-  async function sessionMinutes(flow: FlowFeed, id: string, sessionFrom: number, before: number): Promise<MinuteRecord[]> {
-    if (sessionFrom >= before) return [];
-    const live = flow.records(id, sessionFrom, before - MINUTE_MS);
-    if (!d.config.flowDir) return live;
-    const csv = await readRecordedCsv(d.config.flowDir, id, sessionFrom, before - MINUTE_MS);
-    return [...mergeRecords(live, csv.records).values()];
-  }
 
   /** Coverage of the merged minutes in [from, to]: where data starts and the incomplete runs after it. */
   function coverage(flow: FlowFeed, id: string, byMinute: Map<number, MinuteRecord>, from: number, to: number, recorded: unknown) {
@@ -230,7 +299,7 @@ export function registerFlowTools(server: McpServer, d: FlowToolDeps): void {
       const sessionFrom = Math.min(from, tradingDayStart(new Date(from)).getTime());
       const { byMinute, recorded } = await merged(flow, id, from, cur);
       const all = new Map(byMinute);
-      for (const r of await sessionMinutes(flow, id, sessionFrom, from)) all.set(r.t, r);
+      for (const r of await sessionMinutes(d, flow, id, sessionFrom, from)) all.set(r.t, r);
       const cum = cumulativeDeltas(all, sessionFrom, cur);
       const lp = largePrint ?? d.config.flowLargePrint;
       const rows = [...byMinute.values()]
@@ -265,7 +334,7 @@ export function registerFlowTools(server: McpServer, d: FlowToolDeps): void {
         contractId,
         barMinutes: z.number().int().min(1).max(240).default(5),
         bars: z.number().int().min(1).max(100).default(10),
-        imbalanceRatio: z.number().min(1).max(100).default(3),
+        imbalanceRatio: z.number().min(1).max(100).default(FOOTPRINT_IMBALANCE_RATIO),
       },
       annotations: read,
     },

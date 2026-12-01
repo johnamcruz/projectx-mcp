@@ -171,6 +171,8 @@ export class FlowFeed {
   private readonly removeListener: () => void;
   private handle: unknown = null;
   private running: Promise<void> | null = null;
+  private readonly tickCache = new Map<string, number>();
+  private readonly tickWarming = new Set<string>();
   private symbols: string[] = [];
   /** Symbol → the contract it resolved to this trading day. */
   readonly bySymbol = new Map<string, string>();
@@ -450,6 +452,7 @@ export class FlowFeed {
     if (!st) {
       this.checkCap();
       const now = this.now();
+      this.warmTick(contractId);
       st = {
         id: contractId,
         addedAt: now,
@@ -668,10 +671,26 @@ export class FlowFeed {
   /** The contract's tick size (bounded lookup); null when unknown. */
   async tickSize(contractId: string): Promise<number | null> {
     if (!this.o.ticks) return null;
-    return this.o.ticks.get(contractId, { timeoutMs: TICK_LOOKUP_MS, deadline: Date.now() + TICK_LOOKUP_MS }).catch(() => null);
+    const tick = await this.o.ticks.get(contractId, { timeoutMs: TICK_LOOKUP_MS, deadline: Date.now() + TICK_LOOKUP_MS }).catch(() => null);
+    if (typeof tick === "number" && tick > 0) this.tickCache.set(contractId, tick);
+    return tick;
   }
 
-  /** Live minute records for every minute in [from, to] since the feed started. */
+  /** The tick size if an earlier lookup found it; never waits. */
+  cachedTick(contractId: string): number | null {
+    return this.tickCache.get(contractId) ?? null;
+  }
+
+  /** Look the tick size up in the background (bounded by TICK_LOOKUP_MS, errors swallowed) so a later `cachedTick` has it. */
+  warmTick(contractId: string): void {
+    if (!this.o.ticks || this.tickCache.has(contractId) || this.tickWarming.has(contractId)) return;
+    this.tickWarming.add(contractId);
+    void (async () => this.tickSize(contractId))()
+      .catch(() => null)
+      .finally(() => this.tickWarming.delete(contractId));
+  }
+
+  /** Live minute records for every minute in [from, to] since the feed started, within the history kept (24 h). */
   records(contractId: string, from: number, to: number): MinuteRecord[] {
     const st = this.state(contractId);
     this.finalize(st);
@@ -679,7 +698,9 @@ export class FlowFeed {
     const cov = this.cov(st);
     const first = st.intervals[0] ? minuteOf(st.intervals[0].from) : minuteOf(st.addedAt);
     const out: MinuteRecord[] = [];
-    for (let t = Math.max(minuteOf(from), first); t <= to; t += MINUTE_MS) {
+    // Minutes older than the history kept (FLOW_LIMITS.historyMs) are unknown, never emitted as empty complete ones: prune() has dropped their buckets.
+    const kept = Math.ceil((now - FLOW_LIMITS.historyMs - MINUTE_MS) / MINUTE_MS) * MINUTE_MS;
+    for (let t = Math.max(minuteOf(from), first, kept); t <= to; t += MINUTE_MS) {
       out.push(recordOf(st.buckets.get(t) ?? newBucket(t), st.verdicts.get(t) ?? this.verdict(st, t, cov, now).covered));
     }
     return out;
