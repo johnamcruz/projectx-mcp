@@ -156,16 +156,6 @@ export function barFields(largePrint: number): Record<string, BarFieldEntry> {
   const large = (side: "buyer" | "seller") =>
     `Share (0 to 1) of the bar's traded volume in ${side}-initiated prints of at least ${largePrint} contracts each. Null when the bar is not complete or had no trades.`;
   return {
-    "flow.ofiTrade": {
-      digits: 2,
-      meaning:
-        "Buyer-initiated minus seller-initiated traded volume over their sum for this bar, -1 to 1: positive = buyers traded more, near 0 = about even. Null when the bar is not complete or had no trades. A micro's bar shows its full-size contract's trades.",
-    },
-    "flow.complete": {
-      meaning: "True when every minute of the bar is complete in this server's data; when false, the bar's other flow values are null and say nothing.",
-    },
-    "flow.largeBuy": { per: "flow.volume", digits: 3, meaning: large("buyer") },
-    "flow.largeSell": { per: "flow.volume", digits: 3, meaning: large("seller") },
     "flow.delta": {
       meaning: "Buyer-initiated minus seller-initiated traded volume in this bar, in contracts: positive = buyers were the aggressors, negative = sellers. Null when the bar is not complete.",
     },
@@ -177,12 +167,22 @@ export function barFields(largePrint: number): Record<string, BarFieldEntry> {
       meaning:
         "Same sum from 08:30 CT, the regular session open, to this bar's close; given only for bars within 08:30-15:00 CT (exchange time): null for a bar ending at or before 08:30 or after 15:00, or when any minute since 08:30 is incomplete.",
     },
-    "flow.poc": { meaning: "Price with the most traded volume in this bar (ties go to the price nearest the bar's vwap, then the lower). Null when the bar is not complete or its per-price volume is unavailable." },
     "flow.stackedBuy": {
       meaning: `Longest run of consecutive price levels in this bar where buy aggression is at least ${FOOTPRINT_IMBALANCE_RATIO}x the sell aggression one tick below (buyers pressing); 0 = none. Prices in stackedBuyLow/High. Null when unavailable.`,
     },
     "flow.stackedSell": {
       meaning: `Longest run of consecutive price levels in this bar where sell aggression is at least ${FOOTPRINT_IMBALANCE_RATIO}x the buy aggression one tick above (sellers pressing); 0 = none. Prices in stackedSellLow/High. Null when unavailable.`,
+    },
+    "flow.poc": { meaning: "Price with the most traded volume in this bar (ties go to the price nearest the bar's vwap, then the lower). Null when the bar is not complete or its per-price volume is unavailable." },
+    "flow.ofiTrade": {
+      digits: 2,
+      meaning:
+        "Buyer-initiated minus seller-initiated traded volume over their sum for this bar, -1 to 1: positive = buyers traded more, near 0 = about even. Null when the bar is not complete or had no trades. A micro's bar shows its full-size contract's trades.",
+    },
+    "flow.largeBuy": { per: "flow.volume", digits: 3, meaning: large("buyer") },
+    "flow.largeSell": { per: "flow.volume", digits: 3, meaning: large("seller") },
+    "flow.complete": {
+      meaning: "True when every minute of the bar is complete in this server's data; when false, the bar's other flow values are null and say nothing.",
     },
   };
 }

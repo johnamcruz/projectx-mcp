@@ -51,7 +51,15 @@ describe("barFields", () => {
     expect(barFields(10)).toEqual(designed(10));
     expect(publicConfig(config()).barFields).toEqual(designed(10));
     // The lengths the review measured with the threshold at 10.
-    expect(Object.values(barFields(10)).map((e) => e.meaning.length)).toEqual([247, 134, 150, 151, 173, 237, 232, 182, 204, 206]);
+    expect(Object.values(barFields(10)).map((e) => e.meaning.length)).toEqual([173, 237, 232, 204, 206, 182, 247, 150, 151, 134]);
+  });
+
+  it("are in the order the harness prints them, most important first", async () => {
+    const ORDER = ["flow.delta", "flow.cvd", "flow.rthCvd", "flow.stackedBuy", "flow.stackedSell", "flow.poc", "flow.ofiTrade", "flow.largeBuy", "flow.largeSell", "flow.complete"];
+    expect(Object.keys(barFields(10))).toEqual(ORDER);
+    expect(Object.keys(publicConfig(config()).barFields)).toEqual(ORDER);
+    expect(Object.keys((await (await setup()).call("get_server_config")).data.barFields)).toEqual(ORDER);
+    for (const c of JSON.parse(readFileSync(join(import.meta.dirname, "..", "vectors", "config", "bar-fields.json"), "utf8")).cases) expect(Object.keys(c.barFields)).toEqual(ORDER);
   });
 
   it("carry the large-print threshold in effect", () => {
