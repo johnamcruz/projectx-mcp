@@ -245,16 +245,21 @@ function rthReads(): Vector {
   quiet(sc, cdtOpen - 5 * M, cdtOpen + 6 * M);
   sc.restBars([cdtOpen - 5 * M, cdtOpen]);
   sc.call("get_bars", { contractId: NQ, unit: "minute", unitNumber: 5, limit: 2, includeOrderFlow: true, flowWindows: [] });
-  sc.at(cstOpen - 7 * M);
+  sc.at(cstOpen - 32 * M);
   sc.call("get_order_flow", { contractId: NQ, minutes: 1 });
-  quiet(sc, cstOpen - 5 * M, cstClose + 8 * M);
+  quiet(sc, cstOpen - 30 * M, cstClose + 8 * M);
   sc.restBars([cstOpen - 5 * M, cstOpen, cstClose - 5 * M, cstClose - 2 * M, cstClose]);
   sc.call("get_bars", { contractId: NQ, unit: "minute", unitNumber: 5, limit: 5, includeOrderFlow: true, flowWindows: [] });
   sc.restBars([cstClose - 60 * M]);
   sc.call("get_bars", { contractId: NQ, unit: "hour", unitNumber: 1, limit: 1, includeOrderFlow: true, flowWindows: [] });
+  // Bars that straddle 08:30: the 08:00-09:00 hour and the 08:28-08:31 3-minute bar count from 08:30 only.
+  sc.restBars([cstOpen - 30 * M]);
+  sc.call("get_bars", { contractId: NQ, unit: "hour", unitNumber: 1, limit: 1, includeOrderFlow: true, flowWindows: [] });
+  sc.restBars([cstOpen - 2 * M]);
+  sc.call("get_bars", { contractId: NQ, unit: "minute", unitNumber: 3, limit: 1, includeOrderFlow: true, flowWindows: [] });
   return vector(
     "rth-reads",
-    "get_bars flow rthCvd around 08:30 and 15:00 America/Chicago on a CDT (2026-10-13) and a CST (2026-12-01) trading day, the feed starting a few minutes before 08:30 (so cvd is null: the session start is not covered): a bar ending at 08:30 has no rthCvd, one from 08:30 counts from there, a bar ending exactly at 15:00 has the full regular-session sum, a bar straddling or starting at 15:00 has none; poc and stacked fields at tick 0.25.",
+    "get_bars flow rthCvd around 08:30 and 15:00 America/Chicago on a CDT (2026-10-13) and a CST (2026-12-01) trading day, the feed starting a few minutes before 08:30 (so cvd is null: the session start is not covered): a bar ending at 08:30 has no rthCvd, one from 08:30 counts from there, a bar straddling 08:30 (an hour from 08:00, a 3-minute bar from 08:28) counts from 08:30, a bar ending exactly at 15:00 has the full regular-session sum, a bar straddling or starting at 15:00 has none; poc and stacked fields at tick 0.25.",
     sc,
   );
 }

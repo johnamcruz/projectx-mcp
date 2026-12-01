@@ -127,6 +127,19 @@ describe("H2: the session sums are bounded by the trading day, not by the age or
     expect(res.orderFlow.sessionNote).toContain(`from ${iso(FLOOR)}`);
   });
 
+  it.each([
+    ["the week after the spring-forward Sunday", Date.UTC(2027, 2, 18, 15, 0), Date.UTC(2027, 2, 13, 23, 0)], // now Thu 10:00 CDT; floor Sat 17:00 CST
+    ["the week after the fall-back Sunday", Date.UTC(2026, 10, 5, 16, 0), Date.UTC(2026, 9, 31, 22, 0)], // now Thu 10:00 CST; floor Sat 17:00 CDT
+  ])("the 4-day floor is the documented session across a DST change (%s)", async (_name, now, floor) => {
+    // Without the 2 h of slack the spring-forward floor lands on 16:00 CST, one session (a day) too early.
+    const all = every(floor - 26 * 3600_000, now);
+    const res = await barsWithFlow(deps(all, () => {}, now), NQ, [floor - 5 * MIN, floor - 4 * MIN].map((t) => ({ t: iso(t) })), "minute", 5, []);
+    const [before, at] = res.bars.map((b) => b.flow);
+    expect(before).toMatchObject({ complete: true, cvd: null });
+    expect(at).toMatchObject({ complete: true, cvd: 2 });
+    expect(res.orderFlow.sessionNote).toContain(`from ${iso(floor)}`);
+  });
+
   it("the reach ends at the second trading day ahead: the last minute before it is served, the bar ending on it is not", async () => {
     const todayStart = Date.UTC(2026, 9, 12, 22, 0);
     const ceil = todayStart + 2 * 24 * 3600_000;

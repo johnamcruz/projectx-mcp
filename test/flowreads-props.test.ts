@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MINUTE_MS, addPrint, newBucket, recordOf, rthWindow, type MinuteRecord } from "../src/orderflow.js";
-import { tradingDayStart } from "../src/risk.js";
+import { MINUTE_MS, addPrint, newBucket, recordOf, type MinuteRecord } from "../src/orderflow.js";
 import { OK, fakeClock, setup } from "./helpers.js";
 
 /**
@@ -34,26 +33,64 @@ function minuteRecord(t: number, rand: () => number, mode: Mode): MinuteRecord {
   return recordOf(b, true);
 }
 
-const SCENARIOS: Array<[string, number]> = [
-  ["a CDT day", Date.UTC(2026, 9, 14, 18, 0)],
-  ["a CST day", Date.UTC(2026, 11, 2, 18, 0)],
-  ["the fall-back Sunday (25 h session)", Date.UTC(2026, 10, 1, 14, 0)],
-  ["the spring-forward Sunday (23 h session)", Date.UTC(2027, 2, 14, 14, 0)],
+/**
+ * The anchors are written out as UTC instants, per DST state, not computed with the code under test:
+ * 17:00 CT is 22:00Z in CDT and 23:00Z in CST; 08:30 CT is 13:30Z / 14:30Z; 15:00 CT is 20:00Z / 21:00Z.
+ */
+interface Scenario {
+  today: number; // the 17:00 CT start of the trading day the run ends in
+  prev: number; // the 17:00 CT start of the trading day before it
+  rth: Record<number, { open: number; close: number }>; // 08:30 and 15:00 CT of those two trading days
+}
+const U = (y: number, m: number, d: number, h: number, min = 0) => Date.UTC(y, m - 1, d, h, min);
+const SCENARIOS: Array<[string, Scenario]> = [
+  [
+    "a CDT day",
+    {
+      today: U(2026, 10, 13, 22), // Tue 17:00 CDT, for Wed 2026-10-14
+      prev: U(2026, 10, 12, 22),
+      rth: { [U(2026, 10, 13, 22)]: { open: U(2026, 10, 14, 13, 30), close: U(2026, 10, 14, 20) }, [U(2026, 10, 12, 22)]: { open: U(2026, 10, 13, 13, 30), close: U(2026, 10, 13, 20) } },
+    },
+  ],
+  [
+    "a CST day",
+    {
+      today: U(2026, 12, 1, 23), // Tue 17:00 CST, for Wed 2026-12-02
+      prev: U(2026, 11, 30, 23),
+      rth: { [U(2026, 12, 1, 23)]: { open: U(2026, 12, 2, 14, 30), close: U(2026, 12, 2, 21) }, [U(2026, 11, 30, 23)]: { open: U(2026, 12, 1, 14, 30), close: U(2026, 12, 1, 21) } },
+    },
+  ],
+  [
+    "the fall-back Sunday (25 h session)",
+    {
+      today: U(2026, 10, 31, 22), // Sat 17:00 CDT, for Sun 2026-11-01 (clocks go back at 02:00)
+      prev: U(2026, 10, 30, 22),
+      rth: { [U(2026, 10, 31, 22)]: { open: U(2026, 11, 1, 14, 30), close: U(2026, 11, 1, 21) }, [U(2026, 10, 30, 22)]: { open: U(2026, 10, 31, 13, 30), close: U(2026, 10, 31, 20) } },
+    },
+  ],
+  [
+    "the spring-forward Sunday (23 h session)",
+    {
+      today: U(2027, 3, 13, 23), // Sat 17:00 CST, for Sun 2027-03-14 (clocks go forward at 02:00)
+      prev: U(2027, 3, 12, 23),
+      rth: { [U(2027, 3, 13, 23)]: { open: U(2027, 3, 14, 13, 30), close: U(2027, 3, 14, 20) }, [U(2027, 3, 12, 23)]: { open: U(2027, 3, 13, 14, 30), close: U(2027, 3, 13, 21) } },
+    },
+  ],
 ];
 
 interface Run {
   today: number;
   prev: number;
+  rth: Scenario["rth"];
   now: number;
   records: Map<number, MinuteRecord>;
   bars: (unit: "minute" | "hour", n: number) => Promise<Array<{ t: number; flow: any }>>;
   rows: () => Promise<Map<number, number | null>>;
 }
 
-async function feed(at: number, seed: number, mode: Mode): Promise<Run> {
-  const today = tradingDayStart(new Date(at)).getTime();
-  const prev = tradingDayStart(new Date(today - HOUR)).getTime();
-  const now = today + 22.5 * HOUR; // 14:30 CT: the regular session is nearly over, the next session has not started
+async function feed(sc: Scenario, seed: number, mode: Mode): Promise<Run> {
+  const { today, prev } = sc;
+  const now = today + 22.5 * HOUR; // after the 15:00 CT close (14:30 CT on the fall-back day), before the next session start
   const rand = seeded(seed);
   const records = new Map<number, MinuteRecord>();
   for (let t = prev; t <= now; t += MIN) records.set(t, minuteRecord(t, rand, mode));
@@ -75,6 +112,7 @@ async function feed(at: number, seed: number, mode: Mode): Promise<Run> {
   return {
     today,
     prev,
+    rth: sc.rth,
     now,
     records,
     bars: async (unit, n) => {
@@ -103,11 +141,11 @@ function sum(run: Run, from: number, to: number) {
   return v;
 }
 
-describe.each(SCENARIOS)("cvd and rthCvd are tied to delta and cumDelta (%s)", (_name, at) => {
+describe.each(SCENARIOS)("cvd and rthCvd are tied to delta and cumDelta (%s)", (_name, sc) => {
   const cases = UNITS.map(([unit, n, label]) => ({ unit, n, label }));
 
   it.each(cases)("(1) $label bars: cvd(bar) - cvd(previous bar) === delta(bar), and cvd is the sum since the session start", async ({ unit, n }) => {
-    const run = await feed(at, 11 + n, "mixed");
+    const run = await feed(sc, 11 + n, "mixed");
     const bars = await run.bars(unit, n);
     expect(bars.length).toBeGreaterThan(20);
     let prev: (typeof bars)[number] | null = null;
@@ -123,7 +161,7 @@ describe.each(SCENARIOS)("cvd and rthCvd are tied to delta and cumDelta (%s)", (
   });
 
   it.each(cases)("(2) $label bars: cvd === get_order_flow's cumDelta at the bar's last minute", async ({ unit, n }) => {
-    const run = await feed(at, 21 + n, "mixed");
+    const run = await feed(sc, 21 + n, "mixed");
     const rows = await run.rows();
     const bars = await run.bars(unit, n);
     let checked = 0;
@@ -138,14 +176,14 @@ describe.each(SCENARIOS)("cvd and rthCvd are tied to delta and cumDelta (%s)", (
   });
 
   it.each(cases)("(3) $label bars: rthCvd(bar) - rthCvd(previous bar) === delta(bar) inside 08:30-15:00 CT, and null outside", async ({ unit, n }) => {
-    const run = await feed(at, 31 + n, "mixed");
+    const run = await feed(sc, 31 + n, "mixed");
     const bars = await run.bars(unit, n);
     let inside = 0;
     let prev: (typeof bars)[number] | null = null;
     for (const b of bars) {
       const end = b.t + span(unit, n);
       const s = sessionOf(run, b.t);
-      const { open, close } = rthWindow(s);
+      const { open, close } = run.rth[s];
       if (end <= open || end > close) {
         expect(b.flow.rthCvd, iso(b.t)).toBeNull();
         prev = null;
@@ -159,14 +197,14 @@ describe.each(SCENARIOS)("cvd and rthCvd are tied to delta and cumDelta (%s)", (
       prev = b;
     }
     expect(inside).toBeGreaterThan(5);
-    if (unit === "minute") expect(bars.some((b) => b.t === rthWindow(run.today).open)).toBe(true);
+    if (unit === "minute") expect(bars.some((b) => b.t === run.rth[run.today].open)).toBe(true);
   });
 });
 
 describe("(4) sign: the side that aggresses moves cvd and rthCvd", () => {
-  const at = SCENARIOS[0][1];
+  const sc = SCENARIOS[0][1];
   it("only buy aggressors: cvd > 0 and rising, rthCvd > 0 and rising", async () => {
-    const run = await feed(at, 5, "buys");
+    const run = await feed(sc, 5, "buys");
     const bars = (await run.bars("minute", 3)).filter((b) => sessionOf(run, b.t) === run.today);
     let prev = 0;
     for (const b of bars) {
@@ -182,7 +220,7 @@ describe("(4) sign: the side that aggresses moves cvd and rthCvd", () => {
   });
 
   it("only sell aggressors: cvd < 0 and falling, rthCvd < 0 and falling", async () => {
-    const run = await feed(at, 6, "sells");
+    const run = await feed(sc, 6, "sells");
     const bars = (await run.bars("minute", 3)).filter((b) => sessionOf(run, b.t) === run.today);
     let prev = 0;
     for (const b of bars) {
