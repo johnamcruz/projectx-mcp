@@ -91,7 +91,11 @@ describe.each([
     expect(hour).toMatchObject({ cvd: 990, rthCvd: 60 });
     // 14:55-15:00 still has rthCvd: 930 + 2 x 390 (08:30 to 14:59) for cvd, 2 x 390 for rthCvd.
     expect(lastBefore15).toMatchObject({ cvd: 930 + 780, rthCvd: 780 });
-    // A bar starting at 15:00 CT has no rthCvd; its cvd continues.
+    // A bar that straddles 15:00 CT (14:58-15:03) or starts at it has no rthCvd; its cvd continues.
+    const straddle = (await bars(all, [day.close - 2 * MIN], 5))[0];
+    expect(straddle).toMatchObject({ complete: true, cvd: 930 + 2 * (390 + 3), rthCvd: null });
+    expect((await bars(all, [day.close - 60 * MIN], 60))[0]).toMatchObject({ rthCvd: 2 * 330 + 2 * 60 });
+    expect((await bars(all, [day.close - 50 * MIN], 60))[0]).toMatchObject({ complete: true, rthCvd: null });
     expect(after15).toMatchObject({ cvd: 930 + 2 * (390 + 5), rthCvd: null });
   });
 

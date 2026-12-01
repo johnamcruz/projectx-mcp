@@ -973,7 +973,7 @@ export function rthCumulativeDeltas(byMinute: ReadonlyMap<number, MinuteRecord>,
 export interface BarReads {
   /** Session cumulative delta (from 17:00 CT) through the bar's last minute. */
   cvd: number | null;
-  /** Cumulative delta from 08:30 CT through the bar's last minute; null for a bar ending at or before 08:30 or starting at or after 15:00 CT. */
+  /** Cumulative delta from 08:30 CT through the bar's last minute; null for a bar ending at or before 08:30 or ending after 15:00 CT (the regular session close). */
   rthCvd: number | null;
   poc: number | null;
   stackedBuy: number | null;
@@ -1024,7 +1024,7 @@ export function barReads(
   const reads: BarReads = {
     ...EMPTY_BAR_READS,
     cvd: cvd.get(last) ?? null,
-    rthCvd: end <= open || start >= close ? null : (rthCvd.get(last) ?? null),
+    rthCvd: end <= open || end > close ? null : (rthCvd.get(last) ?? null),
   };
   const records = Array.from({ length: minutes }, (_, k) => byMinute.get(start + k * MINUTE_MS));
   const available = records.every((r) => {

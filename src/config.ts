@@ -175,7 +175,7 @@ export function barFields(largePrint: number): Record<string, BarFieldEntry> {
     },
     "flow.rthCvd": {
       meaning:
-        "Same sum from 08:30 CT, the regular session open (exchange time), to this bar's close. Null for a bar ending at or before 08:30 CT or starting at or after 15:00 CT, or when any minute since 08:30 CT is incomplete.",
+        "Same sum from 08:30 CT, the regular session open (exchange time), to this bar's close. Null for a bar ending at or before 08:30 CT or ending after 15:00 CT, or when any minute since 08:30 CT is incomplete.",
     },
     "flow.poc": { meaning: "Price with the most traded volume in this bar (ties go to the price nearest the bar's vwap, then the lower). Null when the bar is not complete or its per-price volume is unavailable." },
     "flow.stackedBuy": {
