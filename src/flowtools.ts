@@ -75,6 +75,8 @@ export function flowSourceContract(contractId: string): string {
 export const BARS_FLOW_WAIT_MS = 1_000;
 /** The order-flow part of get_bars (contract check, subscribe, recorded read) adds at most this; then the bars get empty flow. */
 export const BARS_FLOW_BUDGET_MS = 3_000;
+/** cvd and rthCvd are given for bars of the sessions of this many calendar days before now's trading day, and of that day. */
+export const SESSION_READ_DAYS = 4;
 
 export type BarWithFlow<B> = B & { flow: BarFlow & BarReads & { windows: Record<string, { ofiTrade: number | null; delta: number | null }> } };
 
@@ -151,11 +153,12 @@ async function withFlow<B extends { t: string }>(
     if (!f) memo.set(start, (f = barFlow(byMinute, start, minutes, lp)));
     return f;
   };
-  // cvd and rthCvd are served only for bars of the current trading day and the one before it (SESSION_READ_BAR_LIMIT_NOTE):
-  // the sums run over those sessions' minutes only, so the work never grows with the age or number of bars.
+  // cvd and rthCvd are served only for bars of the last SESSION_READ_DAYS calendar days' sessions (from the session that
+  // contains "now's trading day start minus 4 days", 2 h of slack for a DST change): enough for a weekend or a Monday
+  // holiday, and the sums run over those sessions' minutes only, so the work never grows with the age or number of bars.
   const lastOf = (start: number) => start + (minutes - 1) * MINUTE_MS;
   const today = tradingDayStart(new Date(d.now())).getTime();
-  const floor = tradingDayStart(new Date(today - 3600_000)).getTime();
+  const floor = tradingDayStart(new Date(today - SESSION_READ_DAYS * 24 * 3600_000 + 2 * 3600_000)).getTime();
   const ceil = today + 2 * 24 * 3600_000;
   const inReach = (start: number) => Number.isFinite(start) && lastOf(start) >= floor && lastOf(start) < ceil;
   const reach = starts.filter(inReach);
@@ -184,16 +187,15 @@ async function withFlow<B extends { t: string }>(
     rthCvd = rthCumulativeDeltas(all, sessionFrom, sessionTo);
     for (let s = sessionFrom; s <= sessionTo; s = tradingDayStart(new Date(s + 30 * 3600_000)).getTime()) sessions.push({ start: s, ...rthWindow(s) });
   }
-  if (reach.length < starts.length) notes.push(`cvd and rthCvd are given only for bars of the current and the previous trading day (since ${new Date(floor).toISOString()}); older bars have them null.`);
+  if (reach.length < starts.length) notes.push(`cvd and rthCvd are given only for bars of the last ${SESSION_READ_DAYS} calendar days' sessions (from ${new Date(floor).toISOString()}); other bars have them null.`);
   // The tick size is never awaited here: a cached one is used, else the stacked fields are null for this call and the lookup warms in the background.
   const tick = flow.cachedTick?.(source) ?? null;
-  if (tick === null) {
-    flow.warmTick?.(source);
-    notes.push("The contract's tick size is not known yet: stacked fields are null in this answer.");
-  }
+  if (tick === null) flow.warmTick?.(source);
+  // Every bar in reach has a session starting at or before its last minute (the list starts at the earliest such session).
   const sessionOf = (last: number) => {
-    for (let i = sessions.length - 1; i >= 0; i--) if (sessions[i].start <= last) return sessions[i];
-    return null;
+    let found: (typeof sessions)[number] | null = null;
+    for (const x of sessions) if (x.start <= last) found = x;
+    return found;
   };
   const out = bars.map((b) => {
     // A time that does not parse (NaN) finds no minutes: empty flow and null windows.
@@ -204,7 +206,7 @@ async function withFlow<B extends { t: string }>(
   });
   const recordedOut =
     typeof recorded === "object" ? { ...recorded, truncated: recorded.truncated || sessionRead.truncated, error: recorded.error ?? sessionRead.error } : recorded;
-  return { bars: out, orderFlow: { ...info, recorded: recordedOut, note: `${COMPLETE} ${DATA_STARTS}`, ...(notes.length ? { sessionNote: notes.join(" ") } : {}) } };
+  return { bars: out, orderFlow: { ...info, recorded: recordedOut, note: `${COMPLETE} ${DATA_STARTS}`, ...(notes.length ? { sessionNote: notes.join(" ") } : {}), ...(tick === null ? { tickNote: "The contract's tick size is not known yet: stacked fields are null in this answer." } : {}) } };
 }
 
 /** Live records for [from, to], merged with the recorder's complete minutes (JSONL, this window only) when PROJECTX_FLOW_DIR is set. */

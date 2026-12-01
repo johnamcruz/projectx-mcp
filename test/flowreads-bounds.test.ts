@@ -68,10 +68,10 @@ describe("H1: live history older than 24 h is unknown, not an empty complete min
 describe("H2: the session sums are bounded by the trading day, not by the age or number of bars", () => {
   const NOW = Date.UTC(2026, 9, 13, 20, 30); // 15:30 CDT Tue 2026-10-13 (trading day starts S)
   const live = Array.from({ length: 600 }, (_, k) => rec(NOW - (600 - k) * MIN, 3, 1));
-  const deps = (records: MinuteRecord[], warn: (l: string) => void = () => {}): FlowToolDeps => ({
+  const deps = (records: MinuteRecord[], warn: (l: string) => void = () => {}, now = NOW): FlowToolDeps => ({
     config: cfg(),
     flow: { ensure: async () => {}, records: (_i: string, from: number, to: number) => records.filter((r) => r.t >= from && r.t <= to), cachedTick: () => 0.25, warmTick: () => {} } as any,
-    now: () => NOW,
+    now: () => now,
     warn,
   });
 
@@ -84,12 +84,12 @@ describe("H2: the session sums are bounded by the trading day, not by the age or
     expect(performance.now() - t0).toBeLessThan(500);
     expect(res.bars).toHaveLength(20_001);
     expect(res.bars[0].flow).toMatchObject({ complete: false, cvd: null, rthCvd: null });
-    expect(res.orderFlow.sessionNote).toMatch(/current and the previous trading day/);
+    expect(res.orderFlow.sessionNote).toMatch(/last 4 calendar days' sessions/);
   });
 
   it("serves cvd and rthCvd for bars of today and of the previous trading day, and not for older ones", async () => {
     const day = (t: number) => Array.from({ length: 60 }, (_, k) => rec(t + k * MIN, 3, 1));
-    const old = Date.UTC(2026, 9, 11, 16, 0); // Sunday 11:00 CDT: two sessions back
+    const old = Date.UTC(2026, 9, 5, 16, 0); // Monday a week earlier, before the 4-day floor
     const prev = Date.UTC(2026, 9, 12, 14, 0); // Monday 09:00 CDT, the previous trading day
     // Complete minutes from the start of the previous session (Sun 17:00 CDT = Sun 22:00Z) through now.
     const prevStart = Date.UTC(2026, 9, 11, 22, 0);
@@ -100,6 +100,41 @@ describe("H2: the session sums are bounded by the trading day, not by the age or
     expect(b.cvd).toBe(2 * (prev + 60 * MIN - prevStart) / MIN);
     expect(c.cvd).not.toBeNull();
     expect(c.rthCvd).toBeNull(); // the hour 14:30-15:30 CDT straddles 15:00
+  });
+
+  // Monday 2026-10-12 10:00 CDT. Its trading day started Sunday 17:00 CDT; the floor is the session containing that minus 4 days
+  // (+2 h): the one that started Wednesday 2026-10-07 17:00 CDT.
+  const MON = Date.UTC(2026, 9, 12, 15, 0);
+  const FLOOR = Date.UTC(2026, 9, 7, 22, 0);
+  const every = (from: number, to: number) => Array.from({ length: Math.floor((to - from) / MIN) }, (_, k) => rec(from + k * MIN, 3, 1));
+
+  it("N1: on a Monday, Friday's bars keep cvd and rthCvd (the recorder holds every minute)", async () => {
+    const all = every(FLOOR - 10 * MIN, MON);
+    const fri = Date.UTC(2026, 9, 9, 18, 0); // Friday 13:00 CDT; its session started Thursday 17:00 CDT
+    const res = await barsWithFlow(deps(all, () => {}, MON), NQ, [{ t: iso(fri) }], "minute", 5, []);
+    // 17:00 Thursday to 13:05 Friday: 1205 minutes; 08:30 to 13:05: 275 minutes; delta 2 each.
+    expect(res.bars[0].flow).toMatchObject({ complete: true, cvd: 2 * 1205, rthCvd: 2 * 275 });
+    expect(res.orderFlow.sessionNote).toBeUndefined();
+    expect(res.orderFlow.tickNote).toBeUndefined();
+  });
+
+  it("N1: the floor is exact: a bar whose last minute is the floor has cvd, the bar before it has none, with a note", async () => {
+    const all = every(FLOOR - 10 * MIN, MON);
+    const res = await barsWithFlow(deps(all, () => {}, MON), NQ, [FLOOR - 5 * MIN, FLOOR - 4 * MIN].map((t) => ({ t: iso(t) })), "minute", 5, []);
+    const [before, at] = res.bars.map((b) => b.flow);
+    expect(before).toMatchObject({ complete: true, cvd: null, rthCvd: null });
+    expect(at).toMatchObject({ complete: true, cvd: 2 }); // the floor session's first minute
+    expect(res.orderFlow.sessionNote).toContain(`from ${iso(FLOOR)}`);
+  });
+
+  it("the reach ends at the second trading day ahead: the last minute before it is served, the bar ending on it is not", async () => {
+    const todayStart = Date.UTC(2026, 9, 12, 22, 0);
+    const ceil = todayStart + 2 * 24 * 3600_000;
+    const all = every(Date.UTC(2026, 9, 8, 22, 0), ceil + 10 * MIN);
+    const res = await barsWithFlow(deps(all, () => {}, NOW), NQ, [ceil - 5 * MIN, ceil - 4 * MIN].map((t) => ({ t: iso(t) })), "minute", 5, []);
+    const [inside, on] = res.bars.map((b) => b.flow);
+    expect(inside).toMatchObject({ complete: true, cvd: 2 * 1440 });
+    expect(on).toMatchObject({ complete: true, cvd: null, rthCvd: null });
   });
 
   it("a bar crossing the 17:00 CT session start takes cvd from the new session, and no rthCvd", () => {
@@ -128,7 +163,8 @@ describe("M1: a slow tick lookup never blanks the flow", () => {
     expect(res.bars[0].flow).toMatchObject({ complete: true, bv: 15, delta: 10, poc: 100, stackedBuy: null, stackedSell: null });
     expect(warmed).toBe(1);
     expect(looked).toBe(0);
-    expect(res.orderFlow.sessionNote).toMatch(/tick size is not known yet/);
+    expect(res.orderFlow.tickNote).toMatch(/tick size is not known yet/);
+    expect(res.orderFlow.sessionNote).toBeUndefined();
   });
 
   it("FlowFeed caches the tick, warms it at subscribe, and survives a lookup that throws synchronously", async () => {

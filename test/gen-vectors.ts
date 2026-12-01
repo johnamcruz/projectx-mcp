@@ -228,32 +228,33 @@ function barsAndSession(): Vector {
  * start, so cvd is null (the session is not fully known); rthCvd counts from 08:30.
  */
 function rthReads(): Vector {
+  // A quote and a maintenance pass every 10 s (the longest silence, and the longest gap between passes, a complete minute allows); one print pair a minute.
   const quiet = (sc: Scenario, from: number, to: number) => {
+    sc.pump(from + 1_000, 10_000);
     for (let t = from; t < to; t += M) {
-      sc.pump(t + 1_000, 9_000);
-      sc.trades([[t + 1_000, 100, 3, 0], [t + 1_500, 99.75, 1, 1]]);
+      sc.at(t + 1_000).trades([[t + 1_000, 100, 3, 0], [t + 1_000, 99.75, 1, 1]]);
+      sc.pump(t + M + 1_000, 10_000);
     }
-    sc.pump(to + 12_000, 9_000);
+    sc.pump(to + 12_000, 10_000);
   };
   const cdtOpen = Date.UTC(2026, 9, 13, 13, 30); // Tue 2026-10-13 08:30 CDT
   const cstOpen = Date.UTC(2026, 11, 1, 14, 30); // Tue 2026-12-01 08:30 CST
   const cstClose = Date.UTC(2026, 11, 1, 21, 0); // 15:00 CST
-  const sc = new Scenario(cdtOpen - 12 * M);
+  const sc = new Scenario(cdtOpen - 7 * M);
   sc.call("get_order_flow", { contractId: NQ, minutes: 1 });
-  quiet(sc, cdtOpen - 10 * M, cdtOpen + 30 * M);
-  sc.restBars([cdtOpen - 5 * M, cdtOpen, cdtOpen + 5 * M, cdtOpen + 25 * M]);
-  sc.call("get_bars", { contractId: NQ, unit: "minute", unitNumber: 5, limit: 4, includeOrderFlow: true, flowWindows: [] });
-  sc.at(cstOpen - 12 * M);
-  sc.pump(cstOpen - 11 * M);
+  quiet(sc, cdtOpen - 5 * M, cdtOpen + 6 * M);
+  sc.restBars([cdtOpen - 5 * M, cdtOpen]);
+  sc.call("get_bars", { contractId: NQ, unit: "minute", unitNumber: 5, limit: 2, includeOrderFlow: true, flowWindows: [] });
+  sc.at(cstOpen - 7 * M);
   sc.call("get_order_flow", { contractId: NQ, minutes: 1 });
-  quiet(sc, cstOpen - 9 * M, cstClose + 8 * M);
+  quiet(sc, cstOpen - 5 * M, cstClose + 8 * M);
   sc.restBars([cstOpen - 5 * M, cstOpen, cstClose - 5 * M, cstClose - 2 * M, cstClose]);
   sc.call("get_bars", { contractId: NQ, unit: "minute", unitNumber: 5, limit: 5, includeOrderFlow: true, flowWindows: [] });
   sc.restBars([cstClose - 60 * M]);
   sc.call("get_bars", { contractId: NQ, unit: "hour", unitNumber: 1, limit: 1, includeOrderFlow: true, flowWindows: [] });
   return vector(
     "rth-reads",
-    "get_bars flow rthCvd around 08:30 and 15:00 America/Chicago on a CDT (2026-10-13) and a CST (2026-12-01) trading day, with cvd null because the feed starts mid-session: a bar ending at 08:30 has none, one from 08:30 counts from there, a bar ending exactly at 15:00 has the full regular-session sum, a bar straddling or starting at 15:00 has none; poc and stacked fields at tick 0.25.",
+    "get_bars flow rthCvd around 08:30 and 15:00 America/Chicago on a CDT (2026-10-13) and a CST (2026-12-01) trading day, the feed starting a few minutes before 08:30 (so cvd is null: the session start is not covered): a bar ending at 08:30 has no rthCvd, one from 08:30 counts from there, a bar ending exactly at 15:00 has the full regular-session sum, a bar straddling or starting at 15:00 has none; poc and stacked fields at tick 0.25.",
     sc,
   );
 }
