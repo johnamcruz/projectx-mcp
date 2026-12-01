@@ -226,8 +226,8 @@ describe("FlowFeed minutes", () => {
     clock.t = M0 + FLOW_LIMITS.historyMs + 5 * MINUTE_MS;
     hub.trade(C, trade(clock.t, 100, 1, 0));
     await feed.tick();
-    expect(feed.records(C, M0, M0).length).toBe(1);
-    expect(feed.records(C, M0, M0)[0].bv).toBe(0);
+    // A pruned minute is unknown: it is not emitted (as an empty complete one), so a merge falls back to recorded rows.
+    expect(feed.records(C, M0, M0)).toEqual([]);
   });
 
   it("skips malformed payloads and counts bad timestamps; events for other contracts are ignored", async () => {

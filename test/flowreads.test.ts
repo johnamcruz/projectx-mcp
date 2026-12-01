@@ -43,16 +43,17 @@ function session(day: typeof CDT, through: number, o: { skip?: number[]; bad?: n
 
 const config = loadConfig({ PROJECTX_USERNAME: "u", PROJECTX_API_KEY: "k" });
 /** A flow feed that serves the given records and tick size; enough for barsWithFlow. */
-function deps(records: MinuteRecord[], tick: number | null = 0.25): FlowToolDeps {
+function deps(records: MinuteRecord[], tick: number | null, now: number): FlowToolDeps {
   const flow = {
     ensure: async () => {},
     records: (_id: string, from: number, to: number) => records.filter((r) => r.t >= from && r.t <= to),
-    tickSize: async () => tick,
+    cachedTick: () => tick,
+    warmTick: () => {},
   };
-  return { config, flow: flow as any, now: () => 0, warn: () => {} };
+  return { config, flow: flow as any, now: () => now, warn: () => {} };
 }
-async function bars(records: MinuteRecord[], starts: number[], minutes: number, tick: number | null = 0.25) {
-  const res = await barsWithFlow(deps(records, tick), "CON.F.US.ENQ.Z26", starts.map((t) => ({ t: iso(t) })), "minute", minutes, []);
+async function bars(records: MinuteRecord[], starts: number[], minutes: number, tick: number | null = 0.25, now = Math.max(...starts) + 3600_000) {
+  const res = await barsWithFlow(deps(records, tick, now), "CON.F.US.ENQ.Z26", starts.map((t) => ({ t: iso(t) })), "minute", minutes, []);
   return res.bars.map((b) => b.flow);
 }
 
@@ -168,10 +169,10 @@ describe("poc", () => {
   it("uses the bar's flow vwap for the tie-break and aggregates the minutes' per-price records", () => {
     const m = new Map([rec(CDT.start, [[100, 5, "buy"]]), rec(CDT.start + MIN, [[101, 3, "sell"], [101, 2, "buy"]])].map((r) => [r.t, r]));
     const none = new Map<number, number | null>();
-    expect(barReads(m, CDT.start, 2, 100.9, 0.25, none, none).poc).toBe(101);
-    expect(barReads(m, CDT.start, 2, 100.2, 0.25, none, none).poc).toBe(100);
+    expect(barReads(m, CDT.start, 2, 100.9, 0.25, none, none, null).poc).toBe(101);
+    expect(barReads(m, CDT.start, 2, 100.2, 0.25, none, none, null).poc).toBe(100);
     // Without a tick size the poc is still known.
-    expect(barReads(m, CDT.start, 2, 100.9, null, none, none)).toMatchObject({ poc: 101, stackedBuy: null, stackedSell: null });
+    expect(barReads(m, CDT.start, 2, 100.9, null, none, none, null)).toMatchObject({ poc: 101, stackedBuy: null, stackedSell: null });
   });
 });
 
@@ -180,7 +181,7 @@ describe("stacked imbalances", () => {
   const read = (prints: Array<[number, number, "buy" | "sell"]>, tick: number | null = 0.25) => {
     const m = new Map([rec(T, prints)].map((r) => [r.t, r]));
     const none = new Map<number, number | null>();
-    return barReads(m, T, 1, 100, tick, none, none);
+    return barReads(m, T, 1, 100, tick, none, none, null);
   };
   const buyLadder: Array<[number, number, "buy" | "sell"]> = [
     [100.0, 1, "sell"], [100.25, 1, "sell"], [100.5, 1, "sell"],
@@ -220,7 +221,7 @@ describe("stacked imbalances", () => {
   it("builds the footprint across the bar's minutes", () => {
     const m = new Map([rec(T, [[100.0, 1, "sell"]]), rec(T + MIN, [[100.25, 3, "buy"]])].map((r) => [r.t, r]));
     const none = new Map<number, number | null>();
-    expect(barReads(m, T, 2, 100, 0.25, none, none)).toMatchObject({ stackedBuy: 1, stackedBuyLow: 100.25, stackedBuyHigh: 100.25 });
+    expect(barReads(m, T, 2, 100, 0.25, none, none, null)).toMatchObject({ stackedBuy: 1, stackedBuyLow: 100.25, stackedBuyHigh: 100.25 });
   });
 
   it("is null without a tick size, and every footprint field is null when a minute's per-price data is unavailable", async () => {

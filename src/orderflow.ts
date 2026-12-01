@@ -1017,14 +1017,15 @@ export function barReads(
   tick: number | null,
   cvd: ReadonlyMap<number, number | null>,
   rthCvd: ReadonlyMap<number, number | null>,
+  /** The regular session (08:30 to 15:00 CT) of the trading day of the bar's last minute; null when that session is not covered. */
+  rth: { open: number; close: number } | null,
 ): BarReads {
   const last = start + (minutes - 1) * MINUTE_MS;
   const end = start + minutes * MINUTE_MS;
-  const { open, close } = rthWindow(tradingDayStart(new Date(last)).getTime());
   const reads: BarReads = {
     ...EMPTY_BAR_READS,
     cvd: cvd.get(last) ?? null,
-    rthCvd: end <= open || end > close ? null : (rthCvd.get(last) ?? null),
+    rthCvd: !rth || end <= rth.open || end > rth.close ? null : (rthCvd.get(last) ?? null),
   };
   const records = Array.from({ length: minutes }, (_, k) => byMinute.get(start + k * MINUTE_MS));
   const available = records.every((r) => {

@@ -171,11 +171,11 @@ export function barFields(largePrint: number): Record<string, BarFieldEntry> {
     },
     "flow.cvd": {
       meaning:
-        "Buyer- minus seller-initiated volume summed from the session start (17:00 CT) to this bar's close: falling = sellers have been the aggressors this session. Null when the bar or any minute since the session start is incomplete.",
+        "Buyer- minus seller-initiated volume from the session start (17:00 CT) to this bar's close: sign = net aggressor side since the start, direction over recent bars = side aggressing lately. Null if any minute since the start is incomplete.",
     },
     "flow.rthCvd": {
       meaning:
-        "Same sum from 08:30 CT, the regular session open (exchange time), to this bar's close. Null for a bar ending at or before 08:30 CT or ending after 15:00 CT, or when any minute since 08:30 CT is incomplete.",
+        "Same sum from 08:30 CT, the regular session open, to this bar's close; given only for bars within 08:30-15:00 CT (exchange time): null for a bar ending at or before 08:30 or after 15:00, or when any minute since 08:30 is incomplete.",
     },
     "flow.poc": { meaning: "Price with the most traded volume in this bar (ties go to the price nearest the bar's vwap, then the lower). Null when the bar is not complete or its per-price volume is unavailable." },
     "flow.stackedBuy": {
