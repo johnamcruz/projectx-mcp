@@ -179,6 +179,10 @@ export function barFields(largePrint: number): Record<string, BarFieldEntry> {
       meaning:
         "Buyer-initiated minus seller-initiated traded volume over their sum for this bar, -1 to 1: positive = buyers traded more, near 0 = about even. Null when the bar is not complete or had no trades. A micro's bar shows its full-size contract's trades.",
     },
+    "flow.ofiQuote": {
+      meaning:
+        "Net change in best bid and ask queue sizes over this bar, in contracts: positive = more buy-side pressure at the inside quote, negative = more sell-side. Quotes, not trades. Null when the bar is incomplete or a minute had no valid book.",
+    },
     "flow.largeBuy": { per: "flow.volume", digits: 3, meaning: large("buyer") },
     "flow.largeSell": { per: "flow.volume", digits: 3, meaning: large("seller") },
     "flow.complete": {
