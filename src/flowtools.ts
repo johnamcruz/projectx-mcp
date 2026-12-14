@@ -388,7 +388,8 @@ export function registerFlowTools(server: McpServer, d: FlowToolDeps): void {
       const flow = await feedFor(source);
       const now = d.now();
       const from = Date.parse(since);
-      const asOf = Math.min(until === undefined ? now : Date.parse(until), now);
+      // The window ends settleMs before now at the latest: a print stamped before then has had that long to arrive.
+      const asOf = Math.min(until === undefined ? now : Date.parse(until), now - LEVEL_FLOW.settleMs);
       if (from > asOf) throw new Error(`since ${since} is after the window's end ${new Date(asOf).toISOString()}.`);
       if (asOf - from > LEVEL_FLOW.maxWindowMs) throw new Error(`The window is longer than ${LEVEL_FLOW.maxWindowMs / 60_000} minutes.`);
       const tick = await flow.tickSize(source);

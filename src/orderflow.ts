@@ -253,7 +253,8 @@ export class Book {
     }
     if (side.size > MAX_BOOK_LEVELS) {
       const far = [...side.keys()].sort((a, b) => (isAsk ? b - a : a - b));
-      for (const p of far.slice(0, side.size - MAX_BOOK_LEVELS)) side.delete(p);
+      // A pruned level leaves the book like any other removal: its change is recorded (get_level_flow counts it).
+      for (const p of far.slice(0, side.size - MAX_BOOK_LEVELS)) set(p, 0, e.type);
     }
     return changes;
   }

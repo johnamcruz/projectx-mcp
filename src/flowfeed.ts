@@ -38,7 +38,7 @@ import {
   type MinuteRecord,
   type Print,
 } from "./orderflow.js";
-import { ChangeTape, LEVEL_FLOW, PrintTape, levelFlow, type LevelEntry, type LevelNormal, type NormalMinute } from "./levelflow.js";
+import { ChangeTape, LEVEL_FLOW, PrintTape, levelFlow, type LevelEntry, type LevelNormal, type LevelPrint, type NormalMinute } from "./levelflow.js";
 import type { FeedKind, FlowHub, Quote } from "./realtime.js";
 import { realTimers, type Timers } from "./reconcile.js";
 import { symbolRoot, tradingDayStart } from "./risk.js";
@@ -113,6 +113,8 @@ interface ContractState {
   /** get_level_flow's bounded history (null unless `levelTape`). */
   levelPrints: PrintTape | null;
   levelChanges: ChangeTape | null;
+  /** When the at-level history started (the contract's first get_level_flow call); null before. */
+  levelSince: number | null;
   /** Previous sized L1 state for quote OFI; null after a reset or disconnect. */
   ofiPrev: L1Event | null;
   /** Book imbalance in effect since `t` (integrated into minutes as time passes). */
@@ -167,6 +169,12 @@ export async function resolveActiveContract(client: Pick<ProjectXClient, "post">
   const root = symbol.toUpperCase();
   const hit = (res.contracts ?? []).find((c) => typeof c.id === "string" && c.activeContract === true && symbolRoot(c.id) === root);
   return (hit?.id as string | undefined) ?? null;
+}
+
+/** The print the approach is read from, kept only when the live interval covering `start` already held it. */
+function approachFrom(p: LevelPrint | null, intervals: LiveInterval[], start: number): LevelPrint | null {
+  const cover = intervals.find((iv) => iv.from <= start && (iv.to === null || iv.to >= start));
+  return p && cover && p.t >= cover.from ? p : null;
 }
 
 export class FlowFeed {
@@ -481,8 +489,9 @@ export class FlowFeed {
         depthChanges: new Ring(FLOW_LIMITS.depthChanges),
         book: new Book(),
         bookValidAt: null,
-        levelPrints: this.o.levelTape ? new PrintTape() : null,
-        levelChanges: this.o.levelTape ? new ChangeTape() : null,
+        levelPrints: null,
+        levelChanges: null,
+        levelSince: null,
         ofiPrev: null,
         imb: { t: now, v: null },
         quote: null,
@@ -804,10 +813,20 @@ export class FlowFeed {
     o: { prices: number[]; since: number; asOf: number; tick: number; bandTicks: number; minutes: NormalMinute[] },
   ): { complete: boolean; reasons: string[]; normal: LevelNormal; levels: LevelEntry[] } {
     const st = this.state(contractId);
-    if (!st.levelPrints || !st.levelChanges) throw new Error("At-level values are not kept by this feed.");
+    if (!this.o.levelTape) throw new Error("At-level values are not kept by this feed.");
+    if (!st.levelPrints || !st.levelChanges) {
+      const kept = [...this.states.values()].filter((x) => x.levelPrints).map((x) => x.id);
+      if (kept.length >= LEVEL_FLOW.maxContracts) throw new FlowCapError(`At-level history is kept for at most ${LEVEL_FLOW.maxContracts} contracts; already: ${kept.join(", ")}.`);
+      st.levelPrints = new PrintTape();
+      st.levelChanges = new ChangeTape();
+      st.levelSince = this.now();
+    }
     const { since, asOf, tick } = o;
     const start = Math.min(since, asOf - LEVEL_FLOW.longDeltaMs);
     const reasons: string[] = [];
+    if (st.levelSince === null || st.levelSince > start) reasons.push("the at-level history starts at this server's first get_level_flow call for the contract");
+    if (st.silences.some((g) => g.to > start && g.from < asOf) || st.lastMsg === null || asOf - st.lastMsg > SILENCE_LIMIT_MS) reasons.push("the feed was silent for over 10 s in the window");
+    if (median(st.skews.toArray()) > LEVEL_FLOW.settleMs) reasons.push(`prints arrive more than ${LEVEL_FLOW.settleMs / 1000} s after their time: the window's end is not settled`);
     if (!st.intervals.some((iv) => iv.from <= start && (iv.to === null || iv.to >= asOf))) reasons.push("the trade feed was not live through the whole window (it starts at this server's subscription; a disconnect breaks it)");
     if (st.levelPrints.droppedThrough >= start) reasons.push(`prints in the window are no longer kept (the newest ${LEVEL_FLOW.prints} are)`);
     if (st.levelChanges.droppedThrough >= since) reasons.push(`book changes in the window are no longer kept (the newest ${LEVEL_FLOW.changes} are)`);
@@ -845,7 +864,8 @@ export class FlowFeed {
       since,
       asOf,
       prints: st.levelPrints.between(start, asOf),
-      before: st.levelPrints.lastAtOrBefore(since),
+      // The approach only from a print inside the live interval that covers the window (never across a gap).
+      before: approachFrom(st.levelPrints.lastAtOrBefore(since), st.intervals, start),
       changes: later.filter((c) => c.t <= asOf),
       resting,
       topSizes,

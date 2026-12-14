@@ -160,13 +160,16 @@ Bars of `barMinutes` aligned to UTC (`floor(t / barMs) × barMs`), from the minu
 The tape and the book at given prices since a given time, for the trading harness's armed entries (its
 `docs/BROKER-MCP-INTERFACE.md`, `get_level_flow`, defines the keys; `get_server_config.levelFields` holds the words).
 The computation is pure (`src/levelflow.ts`) over the feed's bounded tick history (`PrintTape`, 250,000 prints, and
-`ChangeTape`, 500,000 book changes, columnar: about 23 MB per contract, kept only by MCP servers, `levelTape`).
+`ChangeTape`, 500,000 book changes, columnar: about 23 MB per contract, kept only by MCP servers (`levelTape`), allocated on
+a contract's first `get_level_flow` call, for at most 2 contracts; nothing before that first call is kept, so its window is
+incomplete). A level the `Book` prunes past `MAX_BOOK_LEVELS` is recorded as a removal (a level change).
 
-- **Inputs.** `prices` (1-8, each snapped to the nearest tick: `levelPrice`), `since`, `until` (default now, never
-  later), `bandTicks` (0-8, default 2). A micro reads its full-size contract (`flowSourceContract`). The window is
+- **Inputs.** `prices` (1-8, each snapped to the nearest tick: `levelPrice`), `since`, `until` (default and at most
+  now minus `LEVEL_FLOW.settleMs`, 2 s: a print stamped before `asOf` has had that long to arrive), `bandTicks` (0-8, default 2). A micro reads its full-size contract (`flowSourceContract`). The window is
   `[since, asOf]`, at most 240 minutes; prints are filtered by exchange time, book changes by receive time.
 - **Prints** (sided by the flag): `atBuy`/`atSell` exactly at P; `nearBuy`/`nearSell` within the band; `highTicks`/`lowTicks`
-  the window's extremes in ticks from P; `approach` from the last print at or before `since`; `progressTicks` past P in
+  the window's extremes in ticks from P; `approach` from the last print received at or before `since`, only inside the
+  live interval covering the window (none across a gap); `progressTicks` past P in
   the approach's direction (at: the larger side); the largest print in the band (first of equals); `delta30s`/`delta60s`
   buy minus sell in the band over `(asOf - 30 s, asOf]` and `(asOf - 60 s, asOf]`, not limited to the window.
 - **Book** (the `Book`'s level changes at P, with their prevSize, in order): `added` = the sum of increases;
@@ -179,7 +182,9 @@ The computation is pure (`src/levelflow.ts`) over the feed's bounded tick histor
   plus recorded): the medians of volume and of |bv - sv| per minute, the mean print (volume / trades); at least 5 minutes
   or null. `restingPerLevel` = the median size of the 10 best levels of each side at `asOf` (the current book only).
   Ratios are rounded to 2 decimals and null when their base is null or 0.
-- **Complete** only when: the trade subscription's live interval covers `[min(since, asOf - 60 s), asOf]`; the book was
+- **Complete** only when: the at-level history started before the window; no silence over 10 s touches it and a hub
+  message came within 10 s of `asOf`; the median print delay is at most 2 s (live only: history has no receive time);
+  the trade subscription's live interval covers `[min(since, asOf - 60 s), asOf]`; the book was
   valid from before `since` and no reset or disconnect came after `since`; neither history dropped anything the window
   needs; no print in a band lacked a side. `note` lists what failed.
 - **Golden vector** `level-flow.json`; the words `vectors/config/level-fields.json` (schema

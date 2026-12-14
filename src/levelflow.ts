@@ -25,6 +25,10 @@ export const LEVEL_FLOW = Object.freeze({
   normalMinMinutes: 5,
   /** Levels per side whose sizes give the normal resting size. */
   restingLevels: 10,
+  /** The window ends this long before now: a print stamped before it has had this long to arrive (live's finalize grace). */
+  settleMs: 2_000,
+  /** Contracts that keep the at-level history at once (allocated on a contract's first get_level_flow call). */
+  maxContracts: 2,
   /** Bounded history per contract (columnar rings). */
   prints: 250_000,
   changes: 500_000,

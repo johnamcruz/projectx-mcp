@@ -274,7 +274,8 @@ function rthReads(): Vector {
  */
 function levelFlow(): Vector {
   const sc = new Scenario(S + 2 * M + 10_000);
-  sc.call("get_order_flow", { contractId: NQ, minutes: 1 });
+  // The first get_level_flow call subscribes and starts the at-level history (incomplete: nothing kept before it).
+  sc.call("get_level_flow", { contractId: NQ, prices: [100], since: iso(S + 2 * M) });
   sc.pump(S + 3 * M);
   const book: Array<[number, number, number]> = [[DOM_TYPE.Reset, 0, 0]];
   for (let k = 0; k < 10; k++) book.push([DOM_TYPE.Bid, 99.75 - 0.25 * k, 10 + 2 * k], [DOM_TYPE.Ask, 100 + 0.25 * k, 12 + k]);

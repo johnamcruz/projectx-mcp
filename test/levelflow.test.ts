@@ -104,6 +104,8 @@ describe("the feed's completeness", () => {
     const clock = fakeClock(T - 5 * 60_000);
     const flow = new FlowFeed({ hub, now: clock.now, warn: () => {}, levelTape: true, timers: { every: () => 1, cancel: () => {} } });
     await flow.ensure(NQ);
+    // The first call starts the at-level history (incomplete: nothing kept before it).
+    expect(flow.levelFlow(NQ, { prices: [100], since: clock.t, asOf: clock.t, tick: 0.25, bandTicks: 2, minutes: [] }).reasons.join()).toMatch(/starts at this server's first get_level_flow call/);
     const at = (t: number) => (clock.t = t);
     const depth = (items: Array<[number, number, number]>) => hub.depth(NQ, items.map(([type, price, volume]) => ({ type, price, volume, timestamp: new Date(clock.t).toISOString() })));
     const trade = (price: number, volume: number, type: number | null) => hub.trade(NQ, [{ price, volume, ...(type === null ? {} : { type }), timestamp: new Date(clock.t).toISOString() }]);
@@ -115,8 +117,16 @@ describe("the feed's completeness", () => {
     const f = await feed();
     f.at(T - 60_000);
     f.depth([[DOM_TYPE.Bid, 100, 5], [DOM_TYPE.Ask, 100.25, 6]]);
+    for (let t = T - 50_000; t < T + 10_000; t += 8_000) {
+      f.at(t);
+      f.hub.quote(NQ, { lastPrice: 100, timestamp: new Date(t).toISOString() });
+    }
     f.at(T + 10_000);
     f.trade(100, 2, 1);
+    f.at(T + 18_000);
+    f.hub.quote(NQ, { lastPrice: 100 });
+    f.at(T + 26_000);
+    f.hub.quote(NQ, { lastPrice: 100 });
     f.at(T + 30_000);
     const r = f.flow.levelFlow(NQ, args);
     expect([r.complete, r.reasons, r.levels[0].restingBid, r.levels[0].atSell]).toEqual([true, [], 5, 2]);
@@ -147,6 +157,10 @@ describe("the feed's completeness", () => {
     const f = await feed();
     f.at(T - 60_000);
     f.depth([[DOM_TYPE.Bid, 100, 5], [DOM_TYPE.Ask, 100.25, 6]]);
+    for (let t = T - 52_000; t < T + 40_000; t += 8_000) {
+      f.at(t);
+      f.hub.quote(NQ, { lastPrice: 100 });
+    }
     f.at(T + 40_000);
     f.depth([[DOM_TYPE.Bid, 100, 9]]);
     f.at(T + 50_000);
@@ -201,5 +215,66 @@ describe("get_level_flow (the tool) and levelFields (the words)", () => {
     const t = await setup({ clock, deps: { flow: noTick } });
     expect((await t.call("get_level_flow", { contractId: "CON.F.US.ENQ.Z26", prices: [100], since: new Date(T - 60_000).toISOString() })).text).toMatch(/tick size .* unknown/);
     void OK;
+  });
+});
+
+describe("review fixes: silence, the approach across a gap, pruned levels, the contract cap", () => {
+  const NQ = "CON.F.US.ENQ.Z26";
+  const args = { prices: [100], since: T, asOf: T + 30_000, tick: 0.25, bandTicks: 2, minutes: [] };
+  async function live(start = T - 5 * 60_000) {
+    const hub = fakeFlowHub();
+    const clock = fakeClock(start);
+    const flow = new FlowFeed({ hub, now: clock.now, warn: () => {}, levelTape: true, timers: { every: () => 1, cancel: () => {} } });
+    await flow.ensure(NQ);
+    flow.levelFlow(NQ, { ...args, since: clock.t, asOf: clock.t });
+    const ts = () => new Date(clock.t).toISOString();
+    return {
+      hub, clock, flow,
+      depth: (items: Array<[number, number, number]>) => hub.depth(NQ, items.map(([type, price, volume]) => ({ type, price, volume, timestamp: ts() }))),
+      trade: (price: number, volume: number, type: number) => hub.trade(NQ, [{ price, volume, type, timestamp: ts() }]),
+    };
+  }
+
+  it("a feed silent for over 10 s inside the window is incomplete (a frozen feed never reads as complete zeros)", async () => {
+    const f = await live();
+    f.clock.t = T - 60_000;
+    f.depth([[DOM_TYPE.Bid, 100, 5], [DOM_TYPE.Ask, 100.25, 6]]);
+    f.clock.t = T + 30_000;
+    expect(f.flow.levelFlow(NQ, args).reasons.join("; ")).toMatch(/silent for over 10 s/);
+  });
+
+  it("the approach is never read from a print before a disconnect gap", async () => {
+    const f = await live();
+    f.clock.t = T - 4 * 60_000;
+    f.trade(101, 1, 0);
+    f.clock.t = T - 3 * 60_000;
+    f.hub.down();
+    f.clock.t = T - 2 * 60_000;
+    for (const k of ["trades", "depth", "quotes"] as const) f.hub.resubscribed(k, NQ);
+    f.depth([[DOM_TYPE.Bid, 100, 5], [DOM_TYPE.Ask, 100.25, 6]]);
+    f.clock.t = T + 30_000;
+    expect(f.flow.levelFlow(NQ, args).levels[0].approach).toBe(null);
+  });
+
+  it("a level pruned past MAX_BOOK_LEVELS is recorded as a change (counted, and undone at a past asOf)", async () => {
+    const f = await live();
+    f.clock.t = T - 60_000;
+    f.depth([[DOM_TYPE.Ask, 200, 1], ...Array.from({ length: 1000 }, (_, k) => [DOM_TYPE.Bid, 100 + 0.25 * k, k === 0 ? 5 : 1] as [number, number, number])]);
+    f.clock.t = T + 10_000;
+    f.depth([[DOM_TYPE.Bid, 400, 1]]); // prunes the farthest bid: 100
+    f.clock.t = T + 30_000;
+    const now = f.flow.levelFlow(NQ, args).levels[0];
+    expect([now.restingBid, now.bidPulled]).toEqual([0, 5]);
+    expect(f.flow.levelFlow(NQ, { ...args, asOf: T + 5_000 }).levels[0].restingBid).toBe(5);
+  });
+
+  it("the at-level history is kept for at most LEVEL_FLOW.maxContracts contracts", async () => {
+    const hub = fakeFlowHub();
+    const flow = new FlowFeed({ hub, now: () => T, warn: () => {}, levelTape: true, timers: { every: () => 1, cancel: () => {} } });
+    const ids = ["CON.F.US.ENQ.Z26", "CON.F.US.EP.Z26", "CON.F.US.MGC.Z26"];
+    for (const id of ids) await flow.ensure(id);
+    flow.levelFlow(ids[0], args);
+    flow.levelFlow(ids[1], args);
+    expect(() => flow.levelFlow(ids[2], args)).toThrow(/at most 2 contracts/);
   });
 });
