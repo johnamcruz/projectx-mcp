@@ -297,13 +297,18 @@ describe("review fixes: silence, the approach across a gap, pruned levels, the c
     expect(f.flow.levelFlow(NQ, { ...args, asOf: T + 5_000 }).levels[0].restingBid).toBe(5);
   });
 
-  it("the at-level history is kept for at most LEVEL_FLOW.maxContracts contracts", async () => {
+  it("the at-level history is kept for at most LEVEL_FLOW.maxContracts contracts, the least recently asked giving its slot up", async () => {
     const hub = fakeFlowHub();
     const flow = new FlowFeed({ hub, now: () => T, warn: () => {}, levelTape: true, timers: { every: () => 1, cancel: () => {} } });
     const ids = ["CON.F.US.ENQ.Z26", "CON.F.US.EP.Z26", "CON.F.US.MGC.Z26"];
     for (const id of ids) await flow.ensure(id);
     flow.levelFlow(ids[0], args);
     flow.levelFlow(ids[1], args);
-    expect(() => flow.levelFlow(ids[2], args)).toThrow(/at most 2 contracts/);
+    flow.levelFlow(ids[0], args);
+    // A third contract takes the slot of the one asked least recently (here ids[1]); that one starts over when asked again.
+    expect(flow.levelFlow(ids[2], args).reasons.join()).toMatch(/first get_level_flow call/);
+    const later = { ...args, since: T + 120_000, asOf: T + 180_000 };
+    expect(flow.levelFlow(ids[0], later).reasons.join()).not.toMatch(/first get_level_flow call/);
+    expect(flow.levelFlow(ids[1], later).reasons.join()).toMatch(/first get_level_flow call/);
   });
 });

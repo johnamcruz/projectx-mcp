@@ -115,6 +115,8 @@ interface ContractState {
   levelChanges: ChangeTape | null;
   /** When the at-level history started (the contract's first get_level_flow call); null before. */
   levelSince: number | null;
+  /** The last get_level_flow call for the contract (the least recent gives its history slot up). */
+  levelUsedAt: number | null;
   /** Previous sized L1 state for quote OFI; null after a reset or disconnect. */
   ofiPrev: L1Event | null;
   /** Book imbalance in effect since `t` (integrated into minutes as time passes). */
@@ -492,6 +494,7 @@ export class FlowFeed {
         levelPrints: null,
         levelChanges: null,
         levelSince: null,
+        levelUsedAt: null,
         ofiPrev: null,
         imb: { t: now, v: null },
         quote: null,
@@ -815,12 +818,20 @@ export class FlowFeed {
     const st = this.state(contractId);
     if (!this.o.levelTape) throw new Error("At-level values are not kept by this feed.");
     if (!st.levelPrints || !st.levelChanges) {
-      const kept = [...this.states.values()].filter((x) => x.levelPrints).map((x) => x.id);
-      if (kept.length >= LEVEL_FLOW.maxContracts) throw new FlowCapError(`At-level history is kept for at most ${LEVEL_FLOW.maxContracts} contracts; already: ${kept.join(", ")}.`);
+      // At most maxContracts keep the history: the one asked least recently gives its slot up (after a roll, the old month).
+      const kept = [...this.states.values()].filter((x) => x.levelPrints).sort((a, b) => (a.levelUsedAt ?? 0) - (b.levelUsedAt ?? 0));
+      if (kept.length >= LEVEL_FLOW.maxContracts) {
+        const old = kept[0];
+        old.levelPrints = null;
+        old.levelChanges = null;
+        old.levelSince = null;
+        this.warn(`order flow: ${old.id}: its at-level history is dropped for ${st.id} (kept for at most ${LEVEL_FLOW.maxContracts} contracts)`);
+      }
       st.levelPrints = new PrintTape();
       st.levelChanges = new ChangeTape();
       st.levelSince = this.now();
     }
+    st.levelUsedAt = this.now();
     const { since, asOf, tick } = o;
     const start = Math.min(since, asOf - LEVEL_FLOW.longDeltaMs);
     const reasons: string[] = [];

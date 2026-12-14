@@ -161,7 +161,7 @@ The tape and the book at given prices since a given time, for the trading harnes
 `docs/BROKER-MCP-INTERFACE.md`, `get_level_flow`, defines the keys; `get_server_config.levelFields` holds the words).
 The computation is pure (`src/levelflow.ts`) over the feed's bounded tick history (`PrintTape`, 250,000 prints, and
 `ChangeTape`, 500,000 book changes, columnar: about 23 MB per contract, kept only by MCP servers (`levelTape`), allocated on
-a contract's first `get_level_flow` call, for at most 2 contracts; nothing before that first call is kept, so its window is
+a contract's first `get_level_flow` call, for at most 2 contracts (a third takes the slot of the one asked least recently, which starts over); nothing before that first call is kept, so its window is
 incomplete). A level the `Book` prunes past `MAX_BOOK_LEVELS` is recorded as a removal (a level change).
 
 - **Inputs.** `prices` (1-8, each snapped to the nearest tick: `levelPrice`), `since`, `until` (default and at most
