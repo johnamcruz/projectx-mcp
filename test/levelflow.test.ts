@@ -243,6 +243,35 @@ describe("review fixes: silence, the approach across a gap, pruned levels, the c
     expect(f.flow.levelFlow(NQ, args).reasons.join("; ")).toMatch(/silent for over 10 s/);
   });
 
+  it("a recorded silence over 10 s touching the window is incomplete, though messages came since; late prints are incomplete", async () => {
+    const f = await live();
+    f.clock.t = T - 60_000;
+    f.depth([[DOM_TYPE.Bid, 100, 5], [DOM_TYPE.Ask, 100.25, 6]]);
+    for (let t = T - 52_000; t <= T - 20_000; t += 8_000) {
+      f.clock.t = t;
+      f.hub.quote(NQ, { lastPrice: 100 });
+    }
+    // Silent from T - 20 s to T + 5 s (25 s, inside the window's 60 s delta span), then messages every 8 s.
+    for (let t = T + 5_000; t <= T + 29_000; t += 8_000) {
+      f.clock.t = t;
+      f.hub.quote(NQ, { lastPrice: 100 });
+    }
+    f.clock.t = T + 30_000;
+    expect(f.flow.levelFlow(NQ, args).reasons.join("; ")).toMatch(/silent for over 10 s/);
+    const g = await live();
+    g.clock.t = T - 60_000;
+    g.depth([[DOM_TYPE.Bid, 100, 5], [DOM_TYPE.Ask, 100.25, 6]]);
+    for (let t = T - 55_000; t <= T + 29_000; t += 5_000) {
+      g.clock.t = t;
+      // Every print stamped 5 s before it arrives: the median delay is over the 2 s settle.
+      g.hub.trade(NQ, [{ price: 100, volume: 1, type: 0, timestamp: new Date(t - 5_000).toISOString() }]);
+    }
+    g.clock.t = T + 30_000;
+    const r = g.flow.levelFlow(NQ, args).reasons.join("; ");
+    expect(r).toMatch(/arrive more than 2 s after their time/);
+    expect(r).not.toMatch(/silent/);
+  });
+
   it("the approach is never read from a print before a disconnect gap", async () => {
     const f = await live();
     f.clock.t = T - 4 * 60_000;
