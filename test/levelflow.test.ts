@@ -304,6 +304,7 @@ describe("review fixes: silence, the approach across a gap, pruned levels, the c
     const ids = ["CON.F.US.ENQ.Z26", "CON.F.US.EP.Z26", "CON.F.US.MGC.Z26"];
     for (const id of ids) await flow.ensure(id);
     flow.levelFlow(ids[1], args);
+    clock.t = T + 1_000;
     flow.levelFlow(ids[0], args);
     clock.t = T + 600_000;
     // A third contract takes the slot of the one asked least recently (ids[1]); that one starts over when asked again.
