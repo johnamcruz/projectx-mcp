@@ -14,7 +14,7 @@ The model connects through the [ProjectX Gateway API](https://gateway.docs.proje
 | Session | `get_server_config`: is trading enabled, and what are the guardrails |
 | Accounts | `list_accounts`, `get_account_snapshot` (balance, positions, working orders, today's P&L vs. the loss limit) |
 | Market data | `search_contracts`, `get_contract`, `list_available_contracts`, `get_bars` (historical OHLCV), `get_quote` (real-time over SignalR) |
-| Order flow | `get_top_of_book` (L1), `get_market_depth` (L2 book), `get_trades` (prints), `get_order_flow` (per-minute buy/sell volume, delta, OFI, book imbalance, cumulative delta), `get_footprint` (volume at price, POC, imbalances); see [Order flow](#order-flow) |
+| Order flow | `get_top_of_book` (L1), `get_market_depth` (L2 book), `get_trades` (prints), `get_order_flow` (per-minute buy/sell volume, delta, OFI, book imbalance, cumulative delta), `get_footprint` (volume at price, POC, imbalances), `get_level_flow` (the tape and the book at given prices: volume, progress, resting, added, pulled, refilled, delta, against the session's normal); see [Order flow](#order-flow) |
 | Trading | `place_order` (market, limit, stop, trailing stop, join bid/ask, with optional brackets given as tick distances; after a bracketed market entry the server confirms the stop leg or closes the position), `modify_order`, `cancel_order`, `close_position` (also cancels the contract's working orders and verifies flat), `partial_close_position` |
 | History | `list_open_orders`, `search_orders`, `list_open_positions`, `search_trades` |
 | Learning | `get_performance` (win rate, expectancy, profit factor, by contract), `journal_add`, `journal_read` |

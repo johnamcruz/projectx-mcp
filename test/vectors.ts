@@ -38,7 +38,7 @@ export async function runVector(v: Vector): Promise<unknown[]> {
   if (v.schema !== VECTOR_SCHEMA) throw new Error(`unknown vector schema ${String(v.schema)}`);
   const hub = fakeFlowHub();
   const clock = fakeClock(v.steps[0]?.at ?? 0);
-  const flow = new FlowFeed({ hub, now: clock.now, ticks: { get: async () => v.tickSize }, warn: () => {}, timers: { every: () => 1, cancel: () => {} } });
+  const flow = new FlowFeed({ hub, now: clock.now, ticks: { get: async () => v.tickSize }, warn: () => {}, levelTape: true, timers: { every: () => 1, cancel: () => {} } });
   let restBars: unknown[] = [];
   const s = await setup({ clock, env: v.env, deps: { flow }, routes: { "/api/History/retrieveBars": () => ({ ...OK, bars: restBars }) } });
   const results: unknown[] = [];

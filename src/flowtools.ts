@@ -30,6 +30,7 @@ import {
   type BarFlow,
   type MinuteRecord,
 } from "./orderflow.js";
+import { LEVEL_FLOW } from "./levelflow.js";
 import { tradingDayStart } from "./risk.js";
 import { handler } from "./tooling.js";
 
@@ -360,6 +361,55 @@ export function registerFlowTools(server: McpServer, d: FlowToolDeps): void {
         ...(tick === null ? { note: "Tick size unknown: imbalance flags are null." } : {}),
         bars: out,
         coverage: coverage(flow, id, byMinute, firstBar, cur, recorded),
+      };
+    }),
+  );
+
+  server.registerTool(
+    "get_level_flow",
+    {
+      title: "The tape and the book at given prices",
+      description:
+        "At-level values for each price (on the tick grid) from `since` to `asOf` (`until`, else now): aggressive buy and sell volume at the price and within `bandTicks` ticks, " +
+        "how far price traded past it, what rests there now, and the size added, pulled and refilled there, the largest print, the last 30 s and 60 s delta, each also against the session's normal. " +
+        "get_server_config.levelFields gives the words for every key. complete=false (with `note`) when the feed did not see the whole window: use no value then. " +
+        `A micro's prices read its full-size contract's tape and book. Windows up to ${LEVEL_FLOW.maxWindowMs / 60_000} minutes. ${LIVE_ONLY} ${DATA_STARTS}`,
+      inputSchema: {
+        contractId,
+        prices: z.array(z.number().positive().finite()).min(1).max(LEVEL_FLOW.maxPrices),
+        since: z.string().datetime({ offset: true }),
+        until: z.string().datetime({ offset: true }).optional(),
+        bandTicks: z.number().int().min(0).max(LEVEL_FLOW.maxBandTicks).default(LEVEL_FLOW.defaultBandTicks),
+      },
+      annotations: read,
+    },
+    handler(async ({ contractId: id, prices, since, until, bandTicks }: { contractId: string; prices: number[]; since: string; until?: string; bandTicks: number }) => {
+      const source = flowSourceContract(id);
+      const flow = await feedFor(source);
+      const now = d.now();
+      const from = Date.parse(since);
+      // The window ends settleMs before now at the latest: a print stamped before then has had that long to arrive.
+      const asOf = Math.min(until === undefined ? now : Date.parse(until), now - LEVEL_FLOW.settleMs);
+      if (from > asOf) throw new Error(`since ${since} is after the window's end ${new Date(asOf).toISOString()}.`);
+      if (asOf - from > LEVEL_FLOW.maxWindowMs) throw new Error(`The window is longer than ${LEVEL_FLOW.maxWindowMs / 60_000} minutes.`);
+      const tick = await flow.tickSize(source);
+      if (tick === null) throw new Error(`The tick size of ${source} is unknown: at-level values need it. Try again.`);
+      // The session's minutes before since's minute: the baselines.
+      const sessionFrom = tradingDayStart(new Date(from)).getTime();
+      const { byMinute } = await merged(flow, source, sessionFrom, minuteOf(from) - MINUTE_MS);
+      const minutes = [...byMinute.values()].filter((r) => r.t < minuteOf(from));
+      const r = flow.levelFlow(source, { prices, since: from, asOf, tick, bandTicks, minutes });
+      return {
+        contractId: id,
+        sourceContractId: source,
+        since: new Date(from).toISOString(),
+        asOf: new Date(asOf).toISOString(),
+        tickSize: tick,
+        bandTicks,
+        complete: r.complete,
+        ...(r.reasons.length ? { note: `Incomplete: ${r.reasons.join("; ")}.` } : {}),
+        normal: r.normal,
+        levels: r.levels,
       };
     }),
   );

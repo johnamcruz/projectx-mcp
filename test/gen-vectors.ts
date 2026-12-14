@@ -264,10 +264,67 @@ function rthReads(): Vector {
   );
 }
 
+/**
+ * get_level_flow at a support (99.50) price approaches from above: a book of 10 levels a side, six quiet minutes for the
+ * session baselines, then sellers hit 99.75 and 99.50, the bid at 99.50 is hit and refilled, size is pulled at 99.50
+ * (a cancel) and added again, one print trades a tick through (99.25), a NewBestBid sweep removes 99.75, and buyers
+ * lift the offer in the last 30 s. Calls: two prices (P and an off-grid one), the micro (its full-size contract's
+ * tape), a window ending before now (the book at asOf rebuilt by undoing later changes), band 0, and a window starting
+ * before the subscription (incomplete).
+ */
+function levelFlow(): Vector {
+  const sc = new Scenario(S + 2 * M + 10_000);
+  // The first get_level_flow call subscribes and starts the at-level history (incomplete: nothing kept before it).
+  sc.call("get_level_flow", { contractId: NQ, prices: [100], since: iso(S + 2 * M) });
+  sc.pump(S + 3 * M);
+  const book: Array<[number, number, number]> = [[DOM_TYPE.Reset, 0, 0]];
+  for (let k = 0; k < 10; k++) book.push([DOM_TYPE.Bid, 99.75 - 0.25 * k, 10 + 2 * k], [DOM_TYPE.Ask, 100 + 0.25 * k, 12 + k]);
+  sc.depth(book);
+  // Six minutes of quiet trading for the baselines: volumes 6, 8, 10, 12, 14, 16 (delta +2, -2 alternating).
+  for (let m = 3; m < 9; m++) {
+    sc.pump(S + m * M + 20_000);
+    const half = 3 + (m - 3);
+    const d = m % 2 ? 1 : -1;
+    sc.trades([[S + m * M + 19_800, 100, half + d, 0], [S + m * M + 19_900, 99.75, half - d, 1]]);
+  }
+  sc.pump(S + 9 * M + 2_000);
+  const T = S + 9 * M;
+  const ev: Array<[number, () => void]> = [
+    [T + 5_000, () => sc.trades([[T + 4_800, 99.75, 6, 1], [T + 4_900, 99.5, 4, 1]])],
+    [T + 5_000, () => sc.depth([[DOM_TYPE.Bid, 99.5, 8]])], // 12 -> 8: hit for 4
+    [T + 8_000, () => sc.depth([[DOM_TYPE.Bid, 99.5, 14]])], // refilled 4 of 4, added 2 more
+    [T + 12_000, () => sc.trades([[T + 11_800, 99.5, 9, 1], [T + 11_900, 99.5, 3, 1]])],
+    [T + 12_000, () => sc.depth([[DOM_TYPE.Bid, 99.5, 2]])], // hit for 12
+    [T + 15_000, () => sc.depth([[DOM_TYPE.Bid, 99.5, 0]])], // pulled 2 (a cancel)
+    [T + 18_000, () => sc.trades([[T + 17_800, 99.25, 2, 1]])], // one tick through
+    [T + 20_000, () => sc.depth([[DOM_TYPE.Bid, 99.5, 11]])], // back: refilled 11 of 14 owed
+    [T + 25_000, () => sc.depth([[DOM_TYPE.NewBestBid, 99.5, 11]])], // sweeps the bid at 99.75 (not P)
+    [T + 40_000, () => sc.trades([[T + 39_800, 99.75, 5, 0], [T + 39_900, 99.5, 2, 0]])],
+    [T + 45_000, () => sc.depth([[DOM_TYPE.Ask, 99.75, 7]])],
+    [T + 50_000, () => sc.trades([[T + 49_800, 100, 8, 0], [T + 49_900, 99.75, 1, 1]])],
+  ];
+  for (const [t, run] of ev) {
+    if (t > sc.t) sc.pump(t);
+    run();
+  }
+  sc.pump(T + 55_000);
+  sc.call("get_level_flow", { contractId: NQ, prices: [99.5, 99.8], since: iso(T) });
+  sc.call("get_level_flow", { contractId: MNQ, prices: [99.5], since: iso(T), bandTicks: 0 });
+  sc.call("get_level_flow", { contractId: NQ, prices: [99.5], since: iso(T), until: iso(T + 16_000) });
+  sc.call("get_level_flow", { contractId: NQ, prices: [99.5], since: iso(S + 2 * M) });
+  return vector(
+    "level-flow",
+    "get_level_flow at 99.50 approached from above: aggressive volume at and near the price, progress past it, resting size, size added, pulled and refilled, the largest print, 30 s and 60 s delta, the session baselines and the ratios; an off-grid price, the micro, a window ending before now (the book rebuilt at asOf), band 0, and a window before the subscription (incomplete).",
+    sc,
+  );
+}
+
 async function main() {
   const dir = join(dirname(fileURLToPath(import.meta.url)), "..", "vectors");
   mkdirSync(dir, { recursive: true });
-  for (const v of [tradeFields(), bookFields(), completeness(), barsAndSession(), rthReads()]) {
+  // `npx tsx test/gen-vectors.ts level-flow` writes only the named vectors (the others must stay byte-identical).
+  const only = process.argv.slice(2);
+  for (const v of [tradeFields(), bookFields(), completeness(), barsAndSession(), rthReads(), levelFlow()].filter((x) => !only.length || only.includes(x.name))) {
     const results = await runVector(v);
     let i = 0;
     for (const s of v.steps) if ("call" in s) s.expect = results[i++];

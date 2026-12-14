@@ -191,6 +191,55 @@ export function barFields(largePrint: number): Record<string, BarFieldEntry> {
   };
 }
 
+/**
+ * get_server_config's `levelFields`: this server's words for the keys of a get_level_flow level entry (the broker
+ * interface's barFields entry rules: one line, at most 250 characters). P is the asked price on the tick grid; the
+ * window runs from `since` to `asOf`; the band is P plus or minus `bandTicks` ticks. Definitions: docs/ORDER-FLOW-DESIGN.md.
+ */
+export function levelFields(): Record<string, { meaning: string }> {
+  const vs = (what: string, base: string) => ({ meaning: `${what} divided by ${base} (2 decimals): 1 = normal, 3 = three times normal. Null when the baseline is unknown.` });
+  const normalRest = "the book's normal resting size per level (the median size of its 10 best levels a side at asOf)";
+  return {
+    approach: { meaning: "Where price came from: above, below or at P, by the last trade at or before since. Null when no earlier trade is kept." },
+    atBuy: { meaning: "Contracts bought by aggressive buyers (lifting the offer) exactly at P during the window." },
+    atSell: { meaning: "Contracts sold by aggressive sellers (hitting the bid) exactly at P during the window." },
+    nearBuy: { meaning: "Aggressive buy volume within the band around P during the window, in contracts." },
+    nearSell: { meaning: "Aggressive sell volume within the band around P during the window, in contracts." },
+    progressTicks: {
+      meaning: "How far price traded past P during the window, in ticks, in the direction it came from (from above: below P). 0 = held at P. Null without an approach or a trade.",
+    },
+    highTicks: { meaning: "Highest trade in the window, in ticks from P (negative = below P). Null without a trade." },
+    lowTicks: { meaning: "Lowest trade in the window, in ticks from P (negative = below P). Null without a trade." },
+    restingBid: { meaning: "Contracts resting on the bid at P at asOf (0 = none). Null when the book is unknown." },
+    restingAsk: { meaning: "Contracts resting on the offer at P at asOf (0 = none). Null when the book is unknown." },
+    bidAdded: { meaning: "Contracts added to the bid at P during the window (every increase of its size)." },
+    askAdded: { meaning: "Contracts added to the offer at P during the window (every increase of its size)." },
+    bidPulled: { meaning: "Contracts that left the bid at P without trading during the window: its decreases minus the sell volume traded there, 0 or more." },
+    askPulled: { meaning: "Contracts that left the offer at P without trading during the window: its decreases minus the buy volume traded there, 0 or more." },
+    bidRefilled: {
+      meaning: "Contracts that came back on the bid at P after size left it during the window (decrease, then increase), at most the sell volume traded there: buyers replenishing the level.",
+    },
+    askRefilled: {
+      meaning: "Contracts that came back on the offer at P after size left it during the window (decrease, then increase), at most the buy volume traded there: sellers replenishing the level.",
+    },
+    largestPrint: { meaning: "Size of the largest single trade within the band during the window, in contracts. Null without a trade." },
+    largestPrintPrice: { meaning: "Price of that largest trade. Null without a trade." },
+    largestPrintSide: { meaning: "Aggressor side of that largest trade: buy or sell. Null without a trade." },
+    delta30s: { meaning: "Aggressive buy minus sell volume within the band in the last 30 seconds before asOf: positive = buyers pressing at the level, negative = sellers." },
+    delta60s: { meaning: "Aggressive buy minus sell volume within the band in the last 60 seconds before asOf: positive = buyers pressing at the level, negative = sellers." },
+    nearVolumeVsNormal: vs("The band's volume per minute of the window", "the session's median volume per minute"),
+    delta30sVsNormal: vs("delta30s", "half the session's median absolute buy-minus-sell volume per minute"),
+    delta60sVsNormal: vs("delta60s", "the session's median absolute buy-minus-sell volume per minute"),
+    largestPrintVsNormal: vs("largestPrint", "the session's mean trade size"),
+    restingBidVsNormal: vs("restingBid", normalRest),
+    restingAskVsNormal: vs("restingAsk", normalRest),
+    bidRefilledVsNormal: vs("bidRefilled", normalRest),
+    askRefilledVsNormal: vs("askRefilled", normalRest),
+    bidPulledVsNormal: vs("bidPulled", normalRest),
+    askPulledVsNormal: vs("askPulled", normalRest),
+  };
+}
+
 /** Config safe to show the model: no credentials. */
 export function publicConfig(c: Config) {
   return {
@@ -216,5 +265,7 @@ export function publicConfig(c: Config) {
     },
     // The words for get_bars' flow fields, with the large-print threshold in effect.
     barFields: barFields(c.flowLargePrint),
+    // The words for get_level_flow's level keys.
+    levelFields: levelFields(),
   };
 }
