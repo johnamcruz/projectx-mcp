@@ -127,6 +127,7 @@ Five read-only tools serve live order flow from the market hub (SignalR; there i
 | Tool | What it returns |
 |---|---|
 | `get_top_of_book` | **L1**: best bid and best ask with sizes, last trade (price, size, aggressor side), spread in ticks, mid; each part with its time, `ageMs` and `source`. `history: n` adds the last n best bid/ask changes. |
+| `get_level_flow` | **At a level**: for each price since a time, aggressive buy and sell volume at and near it, how far price traded past it, what rests there now, size added, pulled and refilled there, the largest print, 30 s and 60 s delta, each also against the session's normal. `get_server_config.levelFields` says what every key means. Use nothing from a result with `complete: false`. |
 | `get_market_depth` | **L2**: the order book, best first per side, `{price, size, cumSize}` up to `levels` (default 10, at most 200 per side), spread, imbalance over `imbalanceLevels`, the book's `ageMs`, `valid` (both sides seen since the last reset or reconnect), `partial` (one side only so far) and `snapshot` (rebuilt after a Reset). `history: n` adds the last n per-level changes (adds and pulls). |
 | `get_trades` | Recent prints `{t, price, size, side}` (up to 5000 kept per contract). |
 | `get_order_flow` | Per-minute rows (UTC minutes) plus the session cumulative delta and coverage. |
@@ -204,7 +205,8 @@ Use `get_performance` over longer windows (week, month) to check whether a setup
   - `src/realtime.ts`: the SignalR market hub (one connection): quote cache, trade/depth/quote listeners, subscriptions restored on reconnect
   - `src/orderflow.ts`: pure order-flow logic: payload parsing, the trade-side and DomType constants, the L2 `Book`, minute buckets and rows, quote OFI, completeness, cumulative delta, footprint, merging recorded and live minutes
   - `src/flowfeed.ts`: the live feed per contract (prints, L1 history, L2 book and change history, minute buckets, live intervals), the contract cap, the roll, finalized minutes
-  - `src/flowtools.ts`: the five order-flow tools, and `get_bars`' opt-in order flow (`barsWithFlow`, bounded by `BARS_FLOW_BUDGET_MS`; `flowSourceContract`: MNQ → `ENQ`, MES → `EP`, roots unverified; their recorded flow needs the recorder to record `ENQ` and `EP`)
+  - `src/levelflow.ts`: `get_level_flow`'s pure values (at and near a price, progress, the book's added/pulled/refilled, delta, the session baselines) and the bounded columnar tick history (`PrintTape`, `ChangeTape`, `LEVEL_FLOW`); the feed keeps it with `levelTape` (MCP servers, not the recorder) and decides completeness (`FlowFeed.levelFlow`)
+  - `src/flowtools.ts`: the six order-flow tools (with `get_level_flow`), and `get_bars`' opt-in order flow (`barsWithFlow`, bounded by `BARS_FLOW_BUDGET_MS`; `flowSourceContract`: MNQ → `ENQ`, MES → `EP`, roots unverified; their recorded flow needs the recorder to record `ENQ` and `EP`)
   - `src/flowstore.ts`: recorded flow files (CSV + JSONL), the deduplicating writer, bounded tail reads
   - `src/recorder.ts`: `--record-flow` mode (lock, symbols, roll, writing)
   - `src/tooling.ts`: tool result helpers shared by the tool modules
@@ -246,7 +248,7 @@ Use `get_performance` over longer windows (week, month) to check whether a setup
   - **Order flow:**
     - Only the recorder (`--record-flow`) writes flow files; MCP servers only read them, and subscribe lazily on the first flow call (never at startup).
     - Hub callbacks never throw: payloads are parsed defensively (bad items are skipped and counted), listeners run in try/catch, and every promise from a timer or callback is caught.
-    - Every buffer is bounded (`FLOW_LIMITS` in `src/flowfeed.ts`, `MAX_BOOK_LEVELS`, `TAIL_MAX_BYTES`). Keep it that way.
+    - Every buffer is bounded (`FLOW_LIMITS` in `src/flowfeed.ts`, `MAX_BOOK_LEVELS`, `TAIL_MAX_BYTES`, `LEVEL_FLOW` in `src/levelflow.ts`). Keep it that way.
     - A minute is `complete` only per `minuteComplete` in `src/orderflow.ts` (live interval started `FINALIZE_GRACE_MS` before it in exchange time, settle point from `settlePoint`: a trade message after end + grace or else `RECORDER_GRACE_MS` plus the delay up to `MAX_RECORDER_GRACE_MS`, message watermark after it, no silence over `SILENCE_LIMIT_MS`), `tradeFeedCheck` (quote volume and last price agree with the prints) and `recordOf` (no bad timestamp, no sideless volume). MCP rows and recorded rows use the same rule. Once decided (`minuteDecided`) the verdict is frozen and late prints are never applied. Never loosen it: consumers rely on it to use a bar only when all its minutes are known.
     - One hub connection: `MarketHub.connect` fails fast while a connection is connecting or reconnecting and builds a new one only after `onclose`; a stale connection's events are ignored. Two connections would count every print twice.
     - Recorded files are read asynchronously and bounded: the JSONL only for the requested window, the CSV back to the session start for the cumulative delta. A partial last line is never data; the writer truncates it.

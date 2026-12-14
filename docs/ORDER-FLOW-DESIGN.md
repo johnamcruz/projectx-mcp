@@ -155,6 +155,36 @@ When `complete` is false, every other field is null (the new `cvd`, `rthCvd`, `p
 
 Bars of `barMinutes` aligned to UTC (`floor(t / barMs) × barMs`), from the minutes' volume at price (sided prints only). Per price: `bidVolume` (sell aggressor), `askVolume` (buy aggressor). `buyImbalance` when askVolume(P) ≥ ratio × bidVolume(P − 1 tick) with a non-zero denominator; `sellImbalance` when bidVolume(P) ≥ ratio × askVolume(P + 1 tick); null without a tick size. POC: the price with the most volume; a tie goes to the price nearest the bar's VWAP, then the lower price. A bar is complete only when every minute is. Prices are the contract's raw prices.
 
+## At-level values (`get_level_flow`)
+
+The tape and the book at given prices since a given time, for the trading harness's armed entries (its
+`docs/BROKER-MCP-INTERFACE.md`, `get_level_flow`, defines the keys; `get_server_config.levelFields` holds the words).
+The computation is pure (`src/levelflow.ts`) over the feed's bounded tick history (`PrintTape`, 250,000 prints, and
+`ChangeTape`, 500,000 book changes, columnar: about 23 MB per contract, kept only by MCP servers, `levelTape`).
+
+- **Inputs.** `prices` (1-8, each snapped to the nearest tick: `levelPrice`), `since`, `until` (default now, never
+  later), `bandTicks` (0-8, default 2). A micro reads its full-size contract (`flowSourceContract`). The window is
+  `[since, asOf]`, at most 240 minutes; prints are filtered by exchange time, book changes by receive time.
+- **Prints** (sided by the flag): `atBuy`/`atSell` exactly at P; `nearBuy`/`nearSell` within the band; `highTicks`/`lowTicks`
+  the window's extremes in ticks from P; `approach` from the last print at or before `since`; `progressTicks` past P in
+  the approach's direction (at: the larger side); the largest print in the band (first of equals); `delta30s`/`delta60s`
+  buy minus sell in the band over `(asOf - 30 s, asOf]` and `(asOf - 60 s, asOf]`, not limited to the window.
+- **Book** (the `Book`'s level changes at P, with their prevSize, in order): `added` = the sum of increases;
+  `pulled` = the decreases minus the volume traded against the side at P (sell for the bid, buy for the ask), at least 0;
+  `refilled`: walking the changes, a decrease adds to what is owed and an increase refills what it can of it, the total
+  capped at the volume traded against the side at P. A Best/NewBest sweep's removals are decreases like any other.
+  `restingBid`/`restingAsk`: the book at `asOf` (the current book; for `until` before the newest change, rebuilt by undoing the
+  later changes' sizes back to their prevSize; unknown, null, after a reset or with the history dropped).
+- **Baselines** (`normal`, basis `session`): the session's complete minutes with trading before `since`'s minute (live
+  plus recorded): the medians of volume and of |bv - sv| per minute, the mean print (volume / trades); at least 5 minutes
+  or null. `restingPerLevel` = the median size of the 10 best levels of each side at `asOf` (the current book only).
+  Ratios are rounded to 2 decimals and null when their base is null or 0.
+- **Complete** only when: the trade subscription's live interval covers `[min(since, asOf - 60 s), asOf]`; the book was
+  valid from before `since` and no reset or disconnect came after `since`; neither history dropped anything the window
+  needs; no print in a band lacked a side. `note` lists what failed.
+- **Golden vector** `level-flow.json`; the words `vectors/config/level-fields.json` (schema
+  `projectx-level-fields-vector/1`). backtester-mcp reproduces both.
+
 ## What history lacks
 
 backtester-mcp's job is to approximate these live behaviours from MarketTick data and to say how close it gets:
@@ -188,6 +218,7 @@ The words cover eleven fields, including `flow.ofiQuote` (owner-approved 2026-12
 | `book-fields.json` | The L2 book rules, `ofiQuote` (CKS on depth messages), time-weighted `bookImbalance`, an empty side, `get_market_depth`, `get_top_of_book` |
 | `completeness.json` | First partial minute, a silence over 10 s, a trade-feed mismatch, a bad timestamp, a late print, a disconnect with a replayed print |
 | `rth-reads.json` | `get_bars` `rthCvd` around 08:30 and 15:00 America/Chicago on a CDT (2026-10-13) and a CST (2026-12-01) trading day: ends at 08:30 (null), from 08:30, straddles 08:30 (an hour from 08:00 and a 3-minute bar from 08:28 count from 08:30), ends exactly at 15:00 (the full regular-session sum), straddles or starts at 15:00 (null); `cvd` null (the feed starts mid-session); `poc` and `stacked*` at tick 0.25 |
+| `level-flow.json` | `get_level_flow` at a support approached from above: volume at and near the price, progress, resting size, added/pulled/refilled, a NewBestBid sweep, the largest print, 30 s and 60 s delta, the baselines and ratios; an off-grid price, the micro, a window ending before now (book rebuilt at `asOf`), band 0, a window before the subscription (incomplete) |
 | `bars-and-session.json` | Cumulative delta from the 17:00 CT session start, `get_footprint`, `get_bars` with `includeOrderFlow`: MNQ → NQ; 5-minute bars with 2- and 3-bar windows; bar `ofiQuote` and the plain mean of minute `bookImbalance` (minutes with unequal defined time); a quiet complete 1-minute bar (vwap and ofiTrade null); a window reaching before the first returned bar; hour bars |
 
 ### Format (`schema: "projectx-orderflow-vector/1"`)

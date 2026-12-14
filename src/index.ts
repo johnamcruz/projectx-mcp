@@ -31,7 +31,7 @@ function buildDeps(): Deps & { marketHub: MarketHub; flow: FlowFeed } {
     ticks,
     warn,
     // MCP mode: no startup subscriptions and no flow files; the flow tools subscribe on first use.
-    flow: new FlowFeed({ hub: marketHub, ticks, warn, maxContracts: config.flowMaxContracts, validate: (id) => contractExists(client, id) }),
+    flow: new FlowFeed({ hub: marketHub, ticks, warn, maxContracts: config.flowMaxContracts, levelTape: true, validate: (id) => contractExists(client, id) }),
   };
 }
 

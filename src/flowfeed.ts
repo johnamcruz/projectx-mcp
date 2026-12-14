@@ -38,6 +38,7 @@ import {
   type MinuteRecord,
   type Print,
 } from "./orderflow.js";
+import { ChangeTape, LEVEL_FLOW, PrintTape, levelFlow, type LevelEntry, type LevelNormal, type NormalMinute } from "./levelflow.js";
 import type { FeedKind, FlowHub, Quote } from "./realtime.js";
 import { realTimers, type Timers } from "./reconcile.js";
 import { symbolRoot, tradingDayStart } from "./risk.js";
@@ -93,6 +94,8 @@ export interface FlowFeedOptions {
   validate?: (contractId: string) => Promise<boolean | null>;
   /** Forget a contract whose trade subscribe failed on first use instead of retrying it (MCP mode; default true). */
   dropFailedSubscribes?: boolean;
+  /** Keep the bounded tick history get_level_flow reads (MCP mode; the recorder doesn't need it). */
+  levelTape?: boolean;
 }
 
 interface ContractState {
@@ -105,6 +108,11 @@ interface ContractState {
   l1: Ring<L1Event>;
   depthChanges: Ring<LevelChange>;
   book: Book;
+  /** When the book last became valid (receive time); null while it is not. */
+  bookValidAt: number | null;
+  /** get_level_flow's bounded history (null unless `levelTape`). */
+  levelPrints: PrintTape | null;
+  levelChanges: ChangeTape | null;
   /** Previous sized L1 state for quote OFI; null after a reset or disconnect. */
   ofiPrev: L1Event | null;
   /** Book imbalance in effect since `t` (integrated into minutes as time passes). */
@@ -283,6 +291,7 @@ export class FlowFeed {
         }
       }
       st.prints.push(p);
+      st.levelPrints?.push(p);
       if (st.finalizedThrough !== null && minuteOf(p.t) <= st.finalizedThrough) {
         st.latePrints++;
         this.warnOnce(st, "late", `order flow: ${id}: a print arrived after its minute was final (${iso(p.t)}); it is counted in latePrints and not applied`);
@@ -333,7 +342,13 @@ export class FlowFeed {
     this.advanceImbalance(st, now);
     for (const e of parsed.items) {
       if (e.type === DOM_TYPE.Reset) st.ofiPrev = null;
-      for (const c of st.book.apply(e, now)) st.depthChanges.push(c);
+      const wasValid = st.book.valid;
+      for (const c of st.book.apply(e, now)) {
+        st.depthChanges.push(c);
+        st.levelChanges?.push(c.side === null || c.price === null ? { t: c.t, side: "bid", price: 0, size: 0, prevSize: 0, reset: true } : { t: c.t, side: c.side, price: c.price, size: c.size, prevSize: c.prevSize });
+      }
+      if (!st.book.valid) st.bookValidAt = null;
+      else if (!wasValid) st.bookValidAt = now;
     }
     st.imb.v = st.book.imbalance(this.bookLevels);
     if (!st.book.valid) return;
@@ -411,6 +426,8 @@ export class FlowFeed {
       st.book.clear();
       st.book.lastUpdate = now;
       st.depthChanges.push({ t: now, side: null, price: null, size: 0, prevSize: 0, type: DOM_TYPE.Reset });
+      st.levelChanges?.push({ t: now, side: "bid", price: 0, size: 0, prevSize: 0, reset: true });
+      st.bookValidAt = null;
       st.imb.v = null;
       st.ofiPrev = null;
     }
@@ -463,6 +480,9 @@ export class FlowFeed {
         l1: new Ring(FLOW_LIMITS.l1Events),
         depthChanges: new Ring(FLOW_LIMITS.depthChanges),
         book: new Book(),
+        bookValidAt: null,
+        levelPrints: this.o.levelTape ? new PrintTape() : null,
+        levelChanges: this.o.levelTape ? new ChangeTape() : null,
         ofiPrev: null,
         imb: { t: now, v: null },
         quote: null,
@@ -771,6 +791,68 @@ export class FlowFeed {
       asks: side(asks),
       ...(opts.history ? { history: st.depthChanges.last(opts.history).map((c) => ({ ...c, t: iso(c.t) })) } : {}),
     };
+  }
+
+  /**
+   * get_level_flow's values from the bounded history (levelflow.ts), and whether this feed saw everything the window
+   * needs: the trade feed live and the book valid from the window's start through asOf with no reset or disconnect,
+   * nothing dropped from the history, every print in a band with its side. `minutes` are the session's minutes before
+   * since's minute (the baselines).
+   */
+  levelFlow(
+    contractId: string,
+    o: { prices: number[]; since: number; asOf: number; tick: number; bandTicks: number; minutes: NormalMinute[] },
+  ): { complete: boolean; reasons: string[]; normal: LevelNormal; levels: LevelEntry[] } {
+    const st = this.state(contractId);
+    if (!st.levelPrints || !st.levelChanges) throw new Error("At-level values are not kept by this feed.");
+    const { since, asOf, tick } = o;
+    const start = Math.min(since, asOf - LEVEL_FLOW.longDeltaMs);
+    const reasons: string[] = [];
+    if (!st.intervals.some((iv) => iv.from <= start && (iv.to === null || iv.to >= asOf))) reasons.push("the trade feed was not live through the whole window (it starts at this server's subscription; a disconnect breaks it)");
+    if (st.levelPrints.droppedThrough >= start) reasons.push(`prints in the window are no longer kept (the newest ${LEVEL_FLOW.prints} are)`);
+    if (st.levelChanges.droppedThrough >= since) reasons.push(`book changes in the window are no longer kept (the newest ${LEVEL_FLOW.changes} are)`);
+    const later = st.levelChanges.between(since, Infinity);
+    if (later.some((c) => c.reset)) reasons.push("the book was reset or the feed disconnected in the window");
+    if (st.bookValidAt === null || st.bookValidAt > since) reasons.push("the book was not valid (both sides seen) from the window's start");
+    const newest = st.levelChanges.newest();
+    const current = newest === null || asOf >= newest;
+    const same = (a: number, b: number) => Math.round((a - b) / tick) === 0;
+    const sizeAt = (side: "bid" | "ask", price: number) => {
+      for (const [p, size] of side === "bid" ? st.book.bids : st.book.asks) if (same(p, price)) return size;
+      return 0;
+    };
+    let resting: (side: "bid" | "ask", price: number) => number | null;
+    let topSizes: number[] | null = null;
+    if (current) {
+      resting = (side, price) => (st.book.valid ? sizeAt(side, price) : null);
+      if (st.book.valid) topSizes = [...st.book.levels("bid", LEVEL_FLOW.restingLevels), ...st.book.levels("ask", LEVEL_FLOW.restingLevels)].map((l) => l.size);
+    } else {
+      // asOf before the newest change: undo the changes after it (each carries the size before it).
+      const after = later.filter((c) => c.t > asOf);
+      const known = st.book.valid && !after.some((c) => c.reset) && st.levelChanges.droppedThrough <= asOf;
+      if (!known) reasons.push("the book at asOf can't be rebuilt");
+      resting = (side, price) => {
+        if (!known) return null;
+        let size = sizeAt(side, price);
+        for (let k = after.length - 1; k >= 0; k--) if (after[k].side === side && same(after[k].price, price)) size = after[k].prevSize;
+        return size;
+      };
+    }
+    const r = levelFlow({
+      prices: o.prices,
+      tick,
+      bandTicks: o.bandTicks,
+      since,
+      asOf,
+      prints: st.levelPrints.between(start, asOf),
+      before: st.levelPrints.lastAtOrBefore(since),
+      changes: later.filter((c) => c.t <= asOf),
+      resting,
+      topSizes,
+      minutes: o.minutes,
+    });
+    if (r.sideless) reasons.push("a print in a band had no known aggressor side");
+    return { complete: reasons.length === 0, reasons, normal: r.normal, levels: r.levels };
   }
 
   async topOfBook(contractId: string, history?: number) {
