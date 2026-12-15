@@ -437,9 +437,8 @@ function openingAuctionGuard(kind: "flagged" | "silence" | "skipped"): Vector {
   const sc = new Scenario(S - 2 * M);
   sc.call("get_order_flow", { contractId: NQ, minutes: 1 });
   if (kind === "silence") {
-    sc.pump(S - 20_000);
-    sc.pump(S + 5_000, 5_000, false); // maintenance passes only: no hub message from S - 20 s to S + 5 s
-    sc.pump(S + 9_000);
+    sc.pump(S - 12_000);
+    sc.pump(S + 1_000, 5_000, false); // maintenance passes only: no hub message from S - 12 s to S + 1 s, when the prints come
   } else sc.pump(S + 1_000);
   if (kind === "flagged") sc.trades([[S + 70, 100, 19, 0], [S + 70, 100, 2, null], [S + 500, 100.25, 3, 0]]);
   else {
@@ -452,7 +451,7 @@ function openingAuctionGuard(kind: "flagged" | "silence" | "skipped"): Vector {
   sc.call("get_order_flow", { contractId: NQ, minutes: 3 });
   const what = {
     flagged: "A flagged first print keeps its side and the day has no opening auction print: a sideless print at its exchange time is a gap (the minute incomplete).",
-    silence: "No hub message from 20 s before 17:00 CT to 5 s after it (a silence over 10 s ending after the start): the first print, sideless, is not shown to be the first (the minute incomplete).",
+    silence: "No hub message from 12 s before 17:00 CT to the first print, 1 s after it (a silence over 10 s ending after the start): the first print, sideless, is not shown to be the first (the minute incomplete).",
     skipped: "A trade item skipped as malformed (volume 0) before the first print: the first print, sideless, is not shown to be the first (the minute incomplete).",
   }[kind];
   return vector(`opening-auction-${kind}`, what, sc);
