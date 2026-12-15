@@ -725,6 +725,31 @@ describe("FlowFeed liveness (silence, clock jumps, drops)", () => {
     b.clock.t = S + 2_000;
     b.hub.trade(C, [sideless(S + 70)]);
     expect(b.feed.prints(C, { limit: 1 })[0].auction ?? false).toBe(false);
+    // A malformed item received 1.5 s before 17:00 CT (inside the 2 s grace): the first print is not shown to be the first.
+    const g = make();
+    g.clock.t = S - 60_000;
+    await g.feed.ensure(C);
+    await g.pump(S - 2_000);
+    g.clock.t = S - 1_500;
+    g.hub.trade(C, [{ symbolId: "F.US.MNQ", price: 100, timestamp: iso(S - 1_500), volume: 0 }]);
+    await g.pump(S + 1_000);
+    g.hub.trade(C, [sideless(S + 70)]);
+    expect(g.feed.prints(C, { limit: 1 })[0].auction ?? false).toBe(false);
+    // A silence that ends at 17:00 CT here, with this machine's clock 5 s behind (S + 5 s at the exchange): the open
+    // fell inside it.
+    const h = make();
+    h.clock.t = S - 60_000;
+    await h.feed.ensure(C);
+    await h.pump(S - 40_000);
+    for (let k = S - 35_000; k < S; k += 5_000) {
+      h.clock.t = k;
+      await h.feed.tick();
+    }
+    h.clock.t = S;
+    h.hub.quote(C, { lastPrice: 100, volume: 1000 });
+    await h.pump(S + 60_000);
+    h.hub.trade(C, [sideless(S + 65_000, 7)]);
+    expect(h.feed.prints(C, { limit: 1 })[0].auction ?? false).toBe(false);
     // This machine's clock 3 s behind: a malformed item stamped S + 70 ms arrives at S - 2.93 s here; a sideless print
     // stamped S + 64 s (arriving 3 s early here) is not the first print of the day.
     const c = make();

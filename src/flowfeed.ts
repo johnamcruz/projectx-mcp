@@ -314,13 +314,13 @@ export class FlowFeed {
      * clock counts at least `first.t - now` behind the exchange's when a print arrives before its own time (a lower bound:
      * the print's network delay hides more). The current live interval is still up and opened FINALIZE_GRACE_MS before
      * the start; no trade item was skipped since FINALIZE_GRACE_MS before it; and no silence over 10 s ended after the
-     * start (minuteComplete's rule: a silence that ended before it hid nothing after it).
+     * start (minuteComplete's rule: a silence that ended before it hid nothing after it), each corrected the same way.
      */
     const liveFrom = (session: number, first: Print) => {
       const behind = Math.max(0, first.t - now);
       if (!last || last.to !== null || last.from + behind + FINALIZE_GRACE_MS > session) return false;
       if (st.skippedTradeAt !== null && st.skippedTradeAt + behind + FINALIZE_GRACE_MS > session) return false;
-      return !st.silences.some((g) => g.to > session);
+      return !st.silences.some((g) => g.to + behind > session);
     };
     for (const item of parsed.items) {
       // Before the current live interval (or inside a known drop): a replay on resubscribe, already counted or unknown.
@@ -778,14 +778,17 @@ export class FlowFeed {
   }
 
   /**
-   * get_level_flow's prints: an opening auction print stands only when every minute from the trading-day start to its
-   * minute is complete (the minutes' chain rule, `verdict`); otherwise it is a sideless print like any other (a gap).
+   * get_level_flow's prints: an opening auction print stands only when every minute from the trading-day start before its
+   * minute is complete (the minutes' chain rule, `verdict`) and its own minute is not contradicted: complete once decided,
+   * and until then no trade-feed mismatch so far (quote volume the prints don't explain may hide the day's real first
+   * print in the same minute). Otherwise it is a sideless print like any other (a gap).
    */
   private chained(st: ContractState, prints: LevelPrint[]): LevelPrint[] {
     if (!prints.some((p) => p.auction)) return prints;
     const cov = this.cov(st);
     const now = this.now();
-    return prints.map((p) => (p.auction && !this.chain(st, minuteOf(p.t), cov, now) ? { t: p.t, price: p.price, size: p.size, side: null } : p));
+    const stands = (m: number) => this.chain(st, m, cov, now) && (st.verdicts.get(m) ?? this.verdict(st, m, cov, now).check !== "mismatch");
+    return prints.map((p) => (p.auction && !stands(minuteOf(p.t)) ? { t: p.t, price: p.price, size: p.size, side: null } : p));
   }
 
   /** Subscription status and live coverage of a contract. */

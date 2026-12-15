@@ -457,12 +457,39 @@ function openingAuctionGuard(kind: "flagged" | "silence" | "skipped"): Vector {
   return vector(`opening-auction-${kind}`, what, sc);
 }
 
+/**
+ * The quote feed shows 300 contracts traded in 17:00 CT's minute that the trade feed never delivered, then a sideless
+ * first print: the minute is incomplete (a trade-feed mismatch), and the print does not stand as the opening print in
+ * get_level_flow either (the day's real first print may be the missed volume).
+ */
+function openingAuctionMismatch(): Vector {
+  const sc = new Scenario(S - 2 * M);
+  sc.call("get_order_flow", { contractId: NQ, minutes: 1 });
+  sc.call("get_level_flow", { contractId: NQ, prices: [100], since: iso(S - 3 * M) });
+  sc.pump(S - 6_000);
+  sc.depth([[DOM_TYPE.Reset, 0, 0], [DOM_TYPE.Bid, 99.75, 10], [DOM_TYPE.Ask, 100, 12]]);
+  sc.pump(S);
+  sc.unprinted(300);
+  sc.pump(S + 30_000);
+  sc.trades([[S + 29_900, 100, 5, null]]);
+  sc.pump(S + M + 6_000);
+  sc.trades([[S + M + 5_000, 100, 4, 0]]);
+  sc.pump(S + 2 * M + 12_000);
+  sc.call("get_order_flow", { contractId: NQ, minutes: 3 });
+  sc.call("get_level_flow", { contractId: NQ, prices: [100], since: iso(S + 10_000), until: iso(S + 50_000) });
+  return vector(
+    "opening-auction-mismatch",
+    "300 contracts on the quote feed in 17:00 CT's minute that the trade feed never delivered, then a sideless first print: the minute is incomplete (tradeFeedMismatch), cumDelta null, and get_level_flow over the print is incomplete (it does not stand as the opening print).",
+    sc,
+  );
+}
+
 async function main() {
   const dir = join(dirname(fileURLToPath(import.meta.url)), "..", "vectors");
   mkdirSync(dir, { recursive: true });
   // `npx tsx test/gen-vectors.ts level-flow` writes only the named vectors (the others must stay byte-identical).
   const only = process.argv.slice(2);
-  for (const v of [tradeFields(), bookFields(), completeness(), barsAndSession(), rthReads(), levelFlow(), stackedRuns(), openingAuction(), openingAuctionLate(), openingAuctionGuard("flagged"), openingAuctionGuard("silence"), openingAuctionGuard("skipped")].filter((x) => !only.length || only.includes(x.name))) {
+  for (const v of [tradeFields(), bookFields(), completeness(), barsAndSession(), rthReads(), levelFlow(), stackedRuns(), openingAuction(), openingAuctionLate(), openingAuctionGuard("flagged"), openingAuctionGuard("silence"), openingAuctionGuard("skipped"), openingAuctionMismatch()].filter((x) => !only.length || only.includes(x.name))) {
     const results = await runVector(v);
     let i = 0;
     for (const s of v.steps) if ("call" in s) s.expect = results[i++];
