@@ -1,12 +1,12 @@
 {
  "schema": "projectx-orderflow-vector/1",
  "name": "opening-auction-late",
- "description": "A feed subscribed after 17:00 CT: its first print, sideless, is not called the opening print (sidelessVolume, the minute incomplete).",
+ "description": "A feed subscribed 1 s before 17:00 CT (within the 2 s grace): its first print, sideless, is not called the opening print (sidelessVolume, the minute incomplete).",
  "env": {},
  "tickSize": 0.25,
  "steps": [
   {
-   "at": 1791842400020,
+   "at": 1791842399000,
    "call": {
     "tool": "get_order_flow",
     "args": {
@@ -19,7 +19,7 @@
     "largePrint": 10,
     "rows": [
      {
-      "t": "2026-10-12T22:00:00.000Z",
+      "t": "2026-10-12T21:59:00.000Z",
       "bv": 0,
       "sv": 0,
       "delta": 0,
@@ -44,18 +44,18 @@
     "cumulativeDelta": {
      "value": null,
      "asOf": null,
-     "sessionStart": "2026-10-12T22:00:00.000Z",
+     "sessionStart": "2026-10-11T22:00:00.000Z",
      "note": "Unknown: not every minute since the session start (17:00 CT) is complete in live or recorded data."
     },
     "coverage": {
-     "since": "2026-10-12T22:00:00.000Z",
+     "since": "2026-10-12T21:59:00.000Z",
      "gaps": [],
      "live": {
-      "subscribedAt": "2026-10-12T22:00:00.020Z",
+      "subscribedAt": "2026-10-12T21:59:59.000Z",
       "tradesLive": true,
       "depthLive": true,
       "quotesLive": true,
-      "liveSince": "2026-10-12T22:00:00.020Z",
+      "liveSince": "2026-10-12T21:59:59.000Z",
       "disconnects": [],
       "errors": {},
       "lastMessage": null,
@@ -1212,11 +1212,11 @@
       }
      ],
      "live": {
-      "subscribedAt": "2026-10-12T22:00:00.020Z",
+      "subscribedAt": "2026-10-12T21:59:59.000Z",
       "tradesLive": true,
       "depthLive": true,
       "quotesLive": true,
-      "liveSince": "2026-10-12T22:00:00.020Z",
+      "liveSince": "2026-10-12T21:59:59.000Z",
       "disconnects": [],
       "errors": {},
       "lastMessage": "2026-10-12T22:02:12.000Z",

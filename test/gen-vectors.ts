@@ -408,9 +408,12 @@ function openingAuction(): Vector {
   );
 }
 
-/** A feed subscribed 20 ms after 17:00 CT can't know the trading day's first print: its first sideless print stays a gap. */
+/**
+ * A feed subscribed 1 s before 17:00 CT, within the 2 s a minute's subscription needs before it (FINALIZE_GRACE_MS),
+ * can't show it saw the trading day's first print: its first sideless print stays a gap.
+ */
 function openingAuctionLate(): Vector {
-  const sc = new Scenario(S + 20);
+  const sc = new Scenario(S - 1_000);
   sc.call("get_order_flow", { contractId: NQ, minutes: 1 });
   sc.pump(S + 1_000);
   sc.trades([[S + 70, 100, 19, null], [S + 500, 100.25, 3, 0]]);
@@ -420,7 +423,7 @@ function openingAuctionLate(): Vector {
   sc.call("get_order_flow", { contractId: NQ, minutes: 3 });
   return vector(
     "opening-auction-late",
-    "A feed subscribed after 17:00 CT: its first print, sideless, is not called the opening print (sidelessVolume, the minute incomplete).",
+    "A feed subscribed 1 s before 17:00 CT (within the 2 s grace): its first print, sideless, is not called the opening print (sidelessVolume, the minute incomplete).",
     sc,
   );
 }
