@@ -303,7 +303,7 @@ describe("the stacked runs' VsNormal after a failed session read", () => {
     mkdirSync(flowFiles(dir, NQ).csv, { recursive: true });
     const bad = await barsWithFlow(mk(dir), NQ, [{ t: iso(T) }], "minute", 5, []);
     expect(bad.orderFlow.sessionNote).toMatch(/CSV could not be read/);
-    expect(bad.bars[0].flow).toMatchObject({ complete: true, stackedBuyVolume: 15, stackedBuyVsNormal: null });
+    expect(bad.bars[0].flow).toMatchObject({ complete: true, stackedBuyVolume: 15, stackedBuyVsNormal: null, normalMinutes: null });
   });
 
   it("is null when the CSV read is cut at its size bound, and when the session read throws", async () => {
@@ -312,16 +312,17 @@ describe("the stacked runs' VsNormal after a failed session read", () => {
     writeFileSync(flowFiles(cut, NQ).csv, line.repeat(Math.ceil((8 * 1024 * 1024 + 4096) / line.length)));
     const res = await barsWithFlow(mk(cut), NQ, [{ t: iso(T) }], "minute", 5, []);
     expect(res.orderFlow.sessionNote).toMatch(/size bound/);
-    expect(res.bars[0].flow).toMatchObject({ complete: true, stackedBuyVolume: 15, stackedBuyVsNormal: null });
+    expect(res.bars[0].flow).toMatchObject({ complete: true, stackedBuyVolume: 15, stackedBuyVsNormal: null, normalMinutes: null });
     const throwing: FlowToolDeps = { ...mk(tmp()), flow: { ensure: async () => {}, records: (_i: string, f: number, t: number) => { if (f < T) throw new Error("feed gone"); return live(f, t); }, cachedTick: () => 0.25, warmTick: () => {} } as any };
     const thrown = await barsWithFlow(throwing, NQ, [{ t: iso(T) }], "minute", 5, []);
     expect(thrown.orderFlow.sessionNote).toMatch(/reading the session minutes failed/);
-    expect(thrown.bars[0].flow).toMatchObject({ complete: true, stackedBuyVolume: 15, stackedBuyVsNormal: null });
+    expect(thrown.bars[0].flow).toMatchObject({ complete: true, stackedBuyVolume: 15, stackedBuyVsNormal: null, normalMinutes: null });
   });
 
-  it("is null when live started mid-session and no recorder covers the start (the session is not fully known)", async () => {
+  it("uses the minutes live has when it started mid-session (no recorder), and says how many", async () => {
     const late = (f: number, t: number) => live(f, t).filter((r) => r.t >= T - 10 * MIN);
     const res = await barsWithFlow({ ...mk(tmp()), config: cfg(), flow: { ensure: async () => {}, records: (_i: string, f: number, t: number) => late(f, t), cachedTick: () => 0.25, warmTick: () => {} } as any }, NQ, [{ t: iso(T) }], "minute", 5, []);
-    expect(res.bars[0].flow).toMatchObject({ complete: true, cvd: null, stackedBuyVolume: 15, stackedBuyVsNormal: null });
+    // Ten minutes of 4 contracts before the bar: 15 / 5 / 4. cvd stays null (the session start is unknown).
+    expect(res.bars[0].flow).toMatchObject({ complete: true, cvd: null, stackedBuyVolume: 15, stackedBuyVsNormal: 0.75, normalMinutes: 10 });
   });
 });

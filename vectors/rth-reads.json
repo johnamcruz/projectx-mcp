@@ -1595,6 +1595,7 @@
        "stackedBuyVsNormal": null,
        "stackedSellVolume": 0,
        "stackedSellVsNormal": null,
+       "normalMinutes": 0,
        "windows": {}
       }
      },
@@ -1628,9 +1629,10 @@
        "stackedSellLow": null,
        "stackedSellHigh": null,
        "stackedBuyVolume": 15,
-       "stackedBuyVsNormal": null,
+       "stackedBuyVsNormal": 0.75,
        "stackedSellVolume": 0,
-       "stackedSellVsNormal": null,
+       "stackedSellVsNormal": 0,
+       "normalMinutes": 5,
        "windows": {}
       }
      }
@@ -49545,6 +49547,7 @@
        "stackedBuyVsNormal": 0.75,
        "stackedSellVolume": 0,
        "stackedSellVsNormal": 0,
+       "normalMinutes": 25,
        "windows": {}
       }
      },
@@ -49581,6 +49584,7 @@
        "stackedBuyVsNormal": 0.75,
        "stackedSellVolume": 0,
        "stackedSellVsNormal": 0,
+       "normalMinutes": 30,
        "windows": {}
       }
      },
@@ -49617,6 +49621,7 @@
        "stackedBuyVsNormal": 0.75,
        "stackedSellVolume": 0,
        "stackedSellVsNormal": 0,
+       "normalMinutes": 415,
        "windows": {}
       }
      },
@@ -49653,6 +49658,7 @@
        "stackedBuyVsNormal": 0.75,
        "stackedSellVolume": 0,
        "stackedSellVsNormal": 0,
+       "normalMinutes": 418,
        "windows": {}
       }
      },
@@ -49689,6 +49695,7 @@
        "stackedBuyVsNormal": 0.75,
        "stackedSellVolume": 0,
        "stackedSellVsNormal": 0,
+       "normalMinutes": 420,
        "windows": {}
       }
      }
@@ -49766,6 +49773,7 @@
        "stackedBuyVsNormal": 0.75,
        "stackedSellVolume": 0,
        "stackedSellVsNormal": 0,
+       "normalMinutes": 360,
        "windows": {}
       }
      }
@@ -49843,6 +49851,7 @@
        "stackedBuyVsNormal": null,
        "stackedSellVolume": 0,
        "stackedSellVsNormal": null,
+       "normalMinutes": 0,
        "windows": {}
       }
      }
@@ -49920,6 +49929,7 @@
        "stackedBuyVsNormal": 0.75,
        "stackedSellVolume": 0,
        "stackedSellVsNormal": 0,
+       "normalMinutes": 28,
        "windows": {}
       }
      }

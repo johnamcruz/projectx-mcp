@@ -6,13 +6,13 @@ import { setup } from "./helpers.js";
 
 /**
  * get_server_config's barFields: the server's own words for the bar fields a reader needs. The rules below are the
- * harness's broker MCP interface rules (its barFieldProblems), ported, plus its print limits (250 characters; the entry limit is raised from 6 to 10, then to 11 for the order-flow reads, and to 15 for the stacked runs' volume: the harness prints
- * prompt.brokerFieldsShown entries, 11 as shipped, so it must raise that to 15 to print the last four).
+ * harness's broker MCP interface rules (its barFieldProblems), ported, plus its print limits (250 characters; the entry limit is raised from 6 to 10, then to 11 for the order-flow reads, and to 16 for the stacked runs' volume and its baseline: the harness prints
+ * prompt.brokerFieldsShown entries, 11 as shipped, so it must raise that to 16 to print the last five).
  */
 const PATH = /^[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)*$/;
 const DIGITS = /^[0-6]$/;
 const MEANING_MAX = 250;
-const ENTRIES_MAX = 15;
+const ENTRIES_MAX = 16;
 function barFieldProblems(v: unknown): string[] {
   if (v === null || typeof v !== "object" || Array.isArray(v)) return ["barFields is not an object"];
   const out: string[] = [];
@@ -44,26 +44,27 @@ const designed = (n: number | string) => ({
   "flow.stackedBuy": { meaning: "Longest run of consecutive price levels in this bar where buy aggression is at least 3x the sell aggression one tick below (buyers pressing); 0 = none. Prices in stackedBuyLow/High. Null when unavailable." },
   "flow.stackedSell": { meaning: "Longest run of consecutive price levels in this bar where sell aggression is at least 3x the buy aggression one tick above (sellers pressing); 0 = none. Prices in stackedSellLow/High. Null when unavailable." },
   "flow.stackedBuyVolume": { meaning: "Contracts bought by aggressive buyers (lifting the offer) across the price levels of this bar's stackedBuy run: the run's absolute size. 0 when there is no run. Null when stackedBuy is null." },
-  "flow.stackedBuyVsNormal": { meaning: "stackedBuyVolume per bar minute over the median volume per minute of this session before the bar (2 decimals): 1 = a normal minute's volume. Null unless the session is fully known since 17:00 CT, 5+ minutes, and recent." },
+  "flow.stackedBuyVsNormal": { meaning: "stackedBuyVolume per bar minute over the median volume of this session's complete minutes with trades before the bar (2 decimals): 1 = a normal minute's volume. Null under 5 such minutes (normalMinutes) or for an old bar." },
   "flow.stackedSellVolume": { meaning: "Contracts sold by aggressive sellers (hitting the bid) across the price levels of this bar's stackedSell run: the run's absolute size. 0 when there is no run. Null when stackedSell is null." },
-  "flow.stackedSellVsNormal": { meaning: "stackedSellVolume per bar minute over the median volume per minute of this session before the bar (2 decimals): 1 = a normal minute's volume. Null unless the session is fully known since 17:00 CT, 5+ minutes, and recent." },
+  "flow.stackedSellVsNormal": { meaning: "stackedSellVolume per bar minute over the median volume of this session's complete minutes with trades before the bar (2 decimals): 1 = a normal minute's volume. Null under 5 such minutes (normalMinutes) or for an old bar." },
+  "flow.normalMinutes": { meaning: "How many complete minutes with trades in this session (from 17:00 CT) before this bar the VsNormal baseline is the median of: a small count = a thin or partial sample. Null when there is no baseline." },
 });
 
 const config = (env: Record<string, string> = {}) => loadConfig({ PROJECTX_USERNAME: "u", PROJECTX_API_KEY: "k", ...env });
 const at = (obj: unknown, path: string): unknown => path.split(".").reduce<any>((o, k) => (o !== null && typeof o === "object" && k in o ? o[k] : undefined), obj);
 
 describe("barFields", () => {
-  it("are the design's fifteen entries, word for word, at the default threshold 10", () => {
+  it("are the design's sixteen entries, word for word, at the default threshold 10", () => {
     expect(barFields(10)).toEqual(designed(10));
     expect(publicConfig(config()).barFields).toEqual(designed(10));
     // The lengths the review measured with the threshold at 10.
-    expect(Object.values(barFields(10)).map((e) => e.meaning.length)).toEqual([173, 237, 232, 204, 206, 182, 247, 236, 150, 151, 134, 190, 219, 189, 220]);
+    expect(Object.values(barFields(10)).map((e) => e.meaning.length)).toEqual([173, 237, 232, 204, 206, 182, 247, 236, 150, 151, 134, 190, 221, 189, 222, 199]);
   });
 
   it("are in the order the harness prints them, most important first", async () => {
     const ORDER = ["flow.delta", "flow.cvd", "flow.rthCvd", "flow.stackedBuy", "flow.stackedSell", "flow.poc", "flow.ofiTrade", "flow.ofiQuote", "flow.largeBuy", "flow.largeSell", "flow.complete",
       // After the eleven the harness prints today (prompt.brokerFieldsShown 11): nothing it prints now moves.
-      "flow.stackedBuyVolume", "flow.stackedBuyVsNormal", "flow.stackedSellVolume", "flow.stackedSellVsNormal"];
+      "flow.stackedBuyVolume", "flow.stackedBuyVsNormal", "flow.stackedSellVolume", "flow.stackedSellVsNormal", "flow.normalMinutes"];
     expect(Object.keys(barFields(10))).toEqual(ORDER);
     expect(Object.keys(publicConfig(config()).barFields)).toEqual(ORDER);
     expect(Object.keys((await (await setup()).call("get_server_config")).data.barFields)).toEqual(ORDER);
@@ -108,7 +109,7 @@ describe("barFields", () => {
       { "flow.x": { ...ok, digits: 7 } },
       { "flow.x": { ...ok, digits: 1.5 } },
       { "flow.x": null },
-      Object.fromEntries(Array.from({ length: 16 }, (_, i) => [`f${i}`, ok])),
+      Object.fromEntries(Array.from({ length: 17 }, (_, i) => [`f${i}`, ok])),
     ]) expect(barFieldProblems(bad)).not.toEqual([]);
     expect(barFieldProblems({ "flow.x": { meaning: "x".repeat(250), per: "v", digits: 0 } })).toEqual([]);
   });

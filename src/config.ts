@@ -159,7 +159,7 @@ export function barFields(largePrint: number): Record<string, BarFieldEntry> {
   const runVolume = (s: "buy" | "sell", what: string) =>
     `Contracts ${what} across the price levels of this bar's stacked${Side(s)} run: the run's absolute size. 0 when there is no run. Null when stacked${Side(s)} is null.`;
   const runVsNormal = (s: "buy" | "sell") =>
-    `stacked${Side(s)}Volume per bar minute over the median volume per minute of this session before the bar (2 decimals): 1 = a normal minute's volume. Null unless the session is fully known since 17:00 CT, 5+ minutes, and recent.`;
+    `stacked${Side(s)}Volume per bar minute over the median volume of this session's complete minutes with trades before the bar (2 decimals): 1 = a normal minute's volume. Null under 5 such minutes (normalMinutes) or for an old bar.`;
   return {
     "flow.delta": {
       meaning: "Buyer-initiated minus seller-initiated traded volume in this bar, in contracts: positive = buyers were the aggressors, negative = sellers. Null when the bar is not complete.",
@@ -197,6 +197,10 @@ export function barFields(largePrint: number): Record<string, BarFieldEntry> {
     "flow.stackedBuyVsNormal": { meaning: runVsNormal("buy") },
     "flow.stackedSellVolume": { meaning: runVolume("sell", "sold by aggressive sellers (hitting the bid)") },
     "flow.stackedSellVsNormal": { meaning: runVsNormal("sell") },
+    "flow.normalMinutes": {
+      meaning:
+        "How many complete minutes with trades in this session (from 17:00 CT) before this bar the VsNormal baseline is the median of: a small count = a thin or partial sample. Null when there is no baseline.",
+    },
   };
 }
 

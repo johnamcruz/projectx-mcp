@@ -139,9 +139,11 @@ describe("get_bars includeOrderFlow", () => {
     // The bar holding the first, partial minute after the subscribe has no flow.
     expect(b2.flow).toEqual({ ...EMPTY_BAR_FLOW, ...EMPTY_BAR_READS, windows: { "1": { ofiTrade: null, delta: null }, "2": { ofiTrade: null, delta: null } } });
     // cvd/rthCvd: the subscription began mid-session, so the session is not fully known; no tick size is served here, so no stacked runs.
+    // normalMinutes 0: no complete minute with trades in the session before the bar (the only earlier one is the partial first minute).
     expect(b4.flow).toEqual({
       ...EMPTY_BAR_READS,
       poc: 100,
+      normalMinutes: 0,
       bv: 14,
       sv: 3,
       delta: 11,
