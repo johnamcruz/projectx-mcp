@@ -573,13 +573,34 @@
    "tick": true
   },
   {
+   "at": 1791842346000,
+   "hub": "trade",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": [
+    {
+     "symbolId": "F.US.ENQ",
+     "price": 100,
+     "volume": 3000,
+     "type": 0,
+     "timestamp": "2026-10-12T21:59:05.000Z"
+    },
+    {
+     "symbolId": "F.US.ENQ",
+     "price": 99.75,
+     "volume": 2000,
+     "type": 1,
+     "timestamp": "2026-10-12T21:59:05.000Z"
+    }
+   ]
+  },
+  {
    "at": 1791842348000,
    "hub": "quote",
    "contractId": "CON.F.US.ENQ.Z26",
    "payload": {
     "symbol": "F.US.ENQ",
-    "lastPrice": 100,
-    "volume": 1000,
+    "lastPrice": 99.75,
+    "volume": 6000,
     "timestamp": "2026-10-12T21:59:08.000Z"
    }
   },
@@ -593,8 +614,8 @@
    "contractId": "CON.F.US.ENQ.Z26",
    "payload": {
     "symbol": "F.US.ENQ",
-    "lastPrice": 100,
-    "volume": 1000,
+    "lastPrice": 99.75,
+    "volume": 6000,
     "timestamp": "2026-10-12T21:59:10.000Z"
    }
   },
@@ -608,8 +629,8 @@
    "contractId": "CON.F.US.ENQ.Z26",
    "payload": {
     "symbol": "F.US.ENQ",
-    "lastPrice": 100,
-    "volume": 1000,
+    "lastPrice": 99.75,
+    "volume": 6000,
     "timestamp": "2026-10-12T21:59:12.000Z"
    }
   },
@@ -623,8 +644,8 @@
    "contractId": "CON.F.US.ENQ.Z26",
    "payload": {
     "symbol": "F.US.ENQ",
-    "lastPrice": 100,
-    "volume": 1000,
+    "lastPrice": 99.75,
+    "volume": 6000,
     "timestamp": "2026-10-12T21:59:14.000Z"
    }
   },
@@ -638,8 +659,8 @@
    "contractId": "CON.F.US.ENQ.Z26",
    "payload": {
     "symbol": "F.US.ENQ",
-    "lastPrice": 100,
-    "volume": 1000,
+    "lastPrice": 99.75,
+    "volume": 6000,
     "timestamp": "2026-10-12T21:59:16.000Z"
    }
   },
@@ -653,8 +674,8 @@
    "contractId": "CON.F.US.ENQ.Z26",
    "payload": {
     "symbol": "F.US.ENQ",
-    "lastPrice": 100,
-    "volume": 1000,
+    "lastPrice": 99.75,
+    "volume": 6000,
     "timestamp": "2026-10-12T21:59:18.000Z"
    }
   },
@@ -668,8 +689,8 @@
    "contractId": "CON.F.US.ENQ.Z26",
    "payload": {
     "symbol": "F.US.ENQ",
-    "lastPrice": 100,
-    "volume": 1000,
+    "lastPrice": 99.75,
+    "volume": 6000,
     "timestamp": "2026-10-12T21:59:20.000Z"
    }
   },
@@ -683,8 +704,8 @@
    "contractId": "CON.F.US.ENQ.Z26",
    "payload": {
     "symbol": "F.US.ENQ",
-    "lastPrice": 100,
-    "volume": 1000,
+    "lastPrice": 99.75,
+    "volume": 6000,
     "timestamp": "2026-10-12T21:59:22.000Z"
    }
   },
@@ -698,8 +719,8 @@
    "contractId": "CON.F.US.ENQ.Z26",
    "payload": {
     "symbol": "F.US.ENQ",
-    "lastPrice": 100,
-    "volume": 1000,
+    "lastPrice": 99.75,
+    "volume": 6000,
     "timestamp": "2026-10-12T21:59:24.000Z"
    }
   },
@@ -713,8 +734,8 @@
    "contractId": "CON.F.US.ENQ.Z26",
    "payload": {
     "symbol": "F.US.ENQ",
-    "lastPrice": 100,
-    "volume": 1000,
+    "lastPrice": 99.75,
+    "volume": 6000,
     "timestamp": "2026-10-12T21:59:26.000Z"
    }
   },
@@ -728,8 +749,8 @@
    "contractId": "CON.F.US.ENQ.Z26",
    "payload": {
     "symbol": "F.US.ENQ",
-    "lastPrice": 100,
-    "volume": 1000,
+    "lastPrice": 99.75,
+    "volume": 6000,
     "timestamp": "2026-10-12T21:59:28.000Z"
    }
   },
@@ -743,8 +764,8 @@
    "contractId": "CON.F.US.ENQ.Z26",
    "payload": {
     "symbol": "F.US.ENQ",
-    "lastPrice": 100,
-    "volume": 1000,
+    "lastPrice": 99.75,
+    "volume": 6000,
     "timestamp": "2026-10-12T21:59:30.000Z"
    }
   },
@@ -758,8 +779,8 @@
    "contractId": "CON.F.US.ENQ.Z26",
    "payload": {
     "symbol": "F.US.ENQ",
-    "lastPrice": 100,
-    "volume": 1000,
+    "lastPrice": 99.75,
+    "volume": 6000,
     "timestamp": "2026-10-12T21:59:32.000Z"
    }
   },
@@ -773,8 +794,8 @@
    "contractId": "CON.F.US.ENQ.Z26",
    "payload": {
     "symbol": "F.US.ENQ",
-    "lastPrice": 100,
-    "volume": 1000,
+    "lastPrice": 99.75,
+    "volume": 6000,
     "timestamp": "2026-10-12T21:59:34.000Z"
    }
   },
@@ -788,8 +809,8 @@
    "contractId": "CON.F.US.ENQ.Z26",
    "payload": {
     "symbol": "F.US.ENQ",
-    "lastPrice": 100,
-    "volume": 1000,
+    "lastPrice": 99.75,
+    "volume": 6000,
     "timestamp": "2026-10-12T21:59:36.000Z"
    }
   },
@@ -803,8 +824,8 @@
    "contractId": "CON.F.US.ENQ.Z26",
    "payload": {
     "symbol": "F.US.ENQ",
-    "lastPrice": 100,
-    "volume": 1000,
+    "lastPrice": 99.75,
+    "volume": 6000,
     "timestamp": "2026-10-12T21:59:38.000Z"
    }
   },
@@ -818,8 +839,8 @@
    "contractId": "CON.F.US.ENQ.Z26",
    "payload": {
     "symbol": "F.US.ENQ",
-    "lastPrice": 100,
-    "volume": 1000,
+    "lastPrice": 99.75,
+    "volume": 6000,
     "timestamp": "2026-10-12T21:59:40.000Z"
    }
   },
@@ -833,8 +854,8 @@
    "contractId": "CON.F.US.ENQ.Z26",
    "payload": {
     "symbol": "F.US.ENQ",
-    "lastPrice": 100,
-    "volume": 1000,
+    "lastPrice": 99.75,
+    "volume": 6000,
     "timestamp": "2026-10-12T21:59:42.000Z"
    }
   },
@@ -848,8 +869,8 @@
    "contractId": "CON.F.US.ENQ.Z26",
    "payload": {
     "symbol": "F.US.ENQ",
-    "lastPrice": 100,
-    "volume": 1000,
+    "lastPrice": 99.75,
+    "volume": 6000,
     "timestamp": "2026-10-12T21:59:44.000Z"
    }
   },
@@ -863,8 +884,8 @@
    "contractId": "CON.F.US.ENQ.Z26",
    "payload": {
     "symbol": "F.US.ENQ",
-    "lastPrice": 100,
-    "volume": 1000,
+    "lastPrice": 99.75,
+    "volume": 6000,
     "timestamp": "2026-10-12T21:59:46.000Z"
    }
   },
@@ -878,8 +899,8 @@
    "contractId": "CON.F.US.ENQ.Z26",
    "payload": {
     "symbol": "F.US.ENQ",
-    "lastPrice": 100,
-    "volume": 1000,
+    "lastPrice": 99.75,
+    "volume": 6000,
     "timestamp": "2026-10-12T21:59:48.000Z"
    }
   },
@@ -893,8 +914,8 @@
    "contractId": "CON.F.US.ENQ.Z26",
    "payload": {
     "symbol": "F.US.ENQ",
-    "lastPrice": 100,
-    "volume": 1000,
+    "lastPrice": 99.75,
+    "volume": 6000,
     "timestamp": "2026-10-12T21:59:50.000Z"
    }
   },
@@ -908,8 +929,8 @@
    "contractId": "CON.F.US.ENQ.Z26",
    "payload": {
     "symbol": "F.US.ENQ",
-    "lastPrice": 100,
-    "volume": 1000,
+    "lastPrice": 99.75,
+    "volume": 6000,
     "timestamp": "2026-10-12T21:59:52.000Z"
    }
   },
@@ -923,8 +944,8 @@
    "contractId": "CON.F.US.ENQ.Z26",
    "payload": {
     "symbol": "F.US.ENQ",
-    "lastPrice": 100,
-    "volume": 1000,
+    "lastPrice": 99.75,
+    "volume": 6000,
     "timestamp": "2026-10-12T21:59:54.000Z"
    }
   },
@@ -938,8 +959,8 @@
    "contractId": "CON.F.US.ENQ.Z26",
    "payload": {
     "symbol": "F.US.ENQ",
-    "lastPrice": 100,
-    "volume": 1000,
+    "lastPrice": 99.75,
+    "volume": 6000,
     "timestamp": "2026-10-12T21:59:56.000Z"
    }
   },
@@ -953,8 +974,8 @@
    "contractId": "CON.F.US.ENQ.Z26",
    "payload": {
     "symbol": "F.US.ENQ",
-    "lastPrice": 100,
-    "volume": 1000,
+    "lastPrice": 99.75,
+    "volume": 6000,
     "timestamp": "2026-10-12T21:59:58.000Z"
    }
   },
@@ -968,8 +989,8 @@
    "contractId": "CON.F.US.ENQ.Z26",
    "payload": {
     "symbol": "F.US.ENQ",
-    "lastPrice": 100,
-    "volume": 1000,
+    "lastPrice": 99.75,
+    "volume": 6000,
     "timestamp": "2026-10-12T22:00:00.000Z"
    }
   },
@@ -983,8 +1004,8 @@
    "contractId": "CON.F.US.ENQ.Z26",
    "payload": {
     "symbol": "F.US.ENQ",
-    "lastPrice": 100,
-    "volume": 1000,
+    "lastPrice": 99.75,
+    "volume": 6000,
     "timestamp": "2026-10-12T22:00:02.000Z"
    }
   },
@@ -998,8 +1019,8 @@
    "contractId": "CON.F.US.ENQ.Z26",
    "payload": {
     "symbol": "F.US.ENQ",
-    "lastPrice": 100,
-    "volume": 1000,
+    "lastPrice": 99.75,
+    "volume": 6000,
     "timestamp": "2026-10-12T22:00:04.000Z"
    }
   },
@@ -1013,8 +1034,8 @@
    "contractId": "CON.F.US.ENQ.Z26",
    "payload": {
     "symbol": "F.US.ENQ",
-    "lastPrice": 100,
-    "volume": 1000,
+    "lastPrice": 99.75,
+    "volume": 6000,
     "timestamp": "2026-10-12T22:00:06.000Z"
    }
   },
@@ -1028,8 +1049,8 @@
    "contractId": "CON.F.US.ENQ.Z26",
    "payload": {
     "symbol": "F.US.ENQ",
-    "lastPrice": 100,
-    "volume": 1000,
+    "lastPrice": 99.75,
+    "volume": 6000,
     "timestamp": "2026-10-12T22:00:08.000Z"
    }
   },
@@ -1043,8 +1064,8 @@
    "contractId": "CON.F.US.ENQ.Z26",
    "payload": {
     "symbol": "F.US.ENQ",
-    "lastPrice": 100,
-    "volume": 1000,
+    "lastPrice": 99.75,
+    "volume": 6000,
     "timestamp": "2026-10-12T22:00:10.000Z"
    }
   },
@@ -1060,14 +1081,14 @@
     {
      "symbolId": "F.US.ENQ",
      "price": 100,
-     "volume": 60,
+     "volume": 48,
      "type": 0,
      "timestamp": "2026-10-12T22:00:05.000Z"
     },
     {
      "symbolId": "F.US.ENQ",
      "price": 99.75,
-     "volume": 40,
+     "volume": 32,
      "type": 1,
      "timestamp": "2026-10-12T22:00:05.000Z"
     }
@@ -1080,7 +1101,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1100,
+    "volume": 6080,
     "timestamp": "2026-10-12T22:00:12.000Z"
    }
   },
@@ -1095,7 +1116,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1100,
+    "volume": 6080,
     "timestamp": "2026-10-12T22:00:14.000Z"
    }
   },
@@ -1110,7 +1131,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1100,
+    "volume": 6080,
     "timestamp": "2026-10-12T22:00:16.000Z"
    }
   },
@@ -1125,7 +1146,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1100,
+    "volume": 6080,
     "timestamp": "2026-10-12T22:00:18.000Z"
    }
   },
@@ -1140,7 +1161,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1100,
+    "volume": 6080,
     "timestamp": "2026-10-12T22:00:20.000Z"
    }
   },
@@ -1155,7 +1176,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1100,
+    "volume": 6080,
     "timestamp": "2026-10-12T22:00:22.000Z"
    }
   },
@@ -1170,7 +1191,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1100,
+    "volume": 6080,
     "timestamp": "2026-10-12T22:00:24.000Z"
    }
   },
@@ -1185,7 +1206,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1100,
+    "volume": 6080,
     "timestamp": "2026-10-12T22:00:26.000Z"
    }
   },
@@ -1200,7 +1221,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1100,
+    "volume": 6080,
     "timestamp": "2026-10-12T22:00:28.000Z"
    }
   },
@@ -1215,7 +1236,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1100,
+    "volume": 6080,
     "timestamp": "2026-10-12T22:00:30.000Z"
    }
   },
@@ -1230,7 +1251,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1100,
+    "volume": 6080,
     "timestamp": "2026-10-12T22:00:32.000Z"
    }
   },
@@ -1245,7 +1266,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1100,
+    "volume": 6080,
     "timestamp": "2026-10-12T22:00:34.000Z"
    }
   },
@@ -1260,7 +1281,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1100,
+    "volume": 6080,
     "timestamp": "2026-10-12T22:00:36.000Z"
    }
   },
@@ -1275,7 +1296,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1100,
+    "volume": 6080,
     "timestamp": "2026-10-12T22:00:38.000Z"
    }
   },
@@ -1290,7 +1311,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1100,
+    "volume": 6080,
     "timestamp": "2026-10-12T22:00:40.000Z"
    }
   },
@@ -1305,7 +1326,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1100,
+    "volume": 6080,
     "timestamp": "2026-10-12T22:00:42.000Z"
    }
   },
@@ -1320,7 +1341,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1100,
+    "volume": 6080,
     "timestamp": "2026-10-12T22:00:44.000Z"
    }
   },
@@ -1335,7 +1356,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1100,
+    "volume": 6080,
     "timestamp": "2026-10-12T22:00:46.000Z"
    }
   },
@@ -1350,7 +1371,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1100,
+    "volume": 6080,
     "timestamp": "2026-10-12T22:00:48.000Z"
    }
   },
@@ -1365,7 +1386,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1100,
+    "volume": 6080,
     "timestamp": "2026-10-12T22:00:50.000Z"
    }
   },
@@ -1380,7 +1401,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1100,
+    "volume": 6080,
     "timestamp": "2026-10-12T22:00:52.000Z"
    }
   },
@@ -1395,7 +1416,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1100,
+    "volume": 6080,
     "timestamp": "2026-10-12T22:00:54.000Z"
    }
   },
@@ -1410,7 +1431,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1100,
+    "volume": 6080,
     "timestamp": "2026-10-12T22:00:56.000Z"
    }
   },
@@ -1425,7 +1446,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1100,
+    "volume": 6080,
     "timestamp": "2026-10-12T22:00:58.000Z"
    }
   },
@@ -1440,7 +1461,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1100,
+    "volume": 6080,
     "timestamp": "2026-10-12T22:01:00.000Z"
    }
   },
@@ -1455,7 +1476,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1100,
+    "volume": 6080,
     "timestamp": "2026-10-12T22:01:02.000Z"
    }
   },
@@ -1470,7 +1491,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1100,
+    "volume": 6080,
     "timestamp": "2026-10-12T22:01:04.000Z"
    }
   },
@@ -1485,7 +1506,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1100,
+    "volume": 6080,
     "timestamp": "2026-10-12T22:01:06.000Z"
    }
   },
@@ -1501,14 +1522,14 @@
     {
      "symbolId": "F.US.ENQ",
      "price": 100,
-     "volume": 60,
+     "volume": 54,
      "type": 0,
      "timestamp": "2026-10-12T22:01:05.000Z"
     },
     {
      "symbolId": "F.US.ENQ",
      "price": 99.75,
-     "volume": 40,
+     "volume": 36,
      "type": 1,
      "timestamp": "2026-10-12T22:01:05.000Z"
     }
@@ -1521,7 +1542,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1200,
+    "volume": 6170,
     "timestamp": "2026-10-12T22:01:08.000Z"
    }
   },
@@ -1536,7 +1557,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1200,
+    "volume": 6170,
     "timestamp": "2026-10-12T22:01:10.000Z"
    }
   },
@@ -1551,7 +1572,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1200,
+    "volume": 6170,
     "timestamp": "2026-10-12T22:01:12.000Z"
    }
   },
@@ -1566,7 +1587,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1200,
+    "volume": 6170,
     "timestamp": "2026-10-12T22:01:14.000Z"
    }
   },
@@ -1581,7 +1602,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1200,
+    "volume": 6170,
     "timestamp": "2026-10-12T22:01:16.000Z"
    }
   },
@@ -1596,7 +1617,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1200,
+    "volume": 6170,
     "timestamp": "2026-10-12T22:01:18.000Z"
    }
   },
@@ -1611,7 +1632,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1200,
+    "volume": 6170,
     "timestamp": "2026-10-12T22:01:20.000Z"
    }
   },
@@ -1626,7 +1647,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1200,
+    "volume": 6170,
     "timestamp": "2026-10-12T22:01:22.000Z"
    }
   },
@@ -1641,7 +1662,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1200,
+    "volume": 6170,
     "timestamp": "2026-10-12T22:01:24.000Z"
    }
   },
@@ -1656,7 +1677,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1200,
+    "volume": 6170,
     "timestamp": "2026-10-12T22:01:26.000Z"
    }
   },
@@ -1671,7 +1692,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1200,
+    "volume": 6170,
     "timestamp": "2026-10-12T22:01:28.000Z"
    }
   },
@@ -1686,7 +1707,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1200,
+    "volume": 6170,
     "timestamp": "2026-10-12T22:01:30.000Z"
    }
   },
@@ -1701,7 +1722,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1200,
+    "volume": 6170,
     "timestamp": "2026-10-12T22:01:32.000Z"
    }
   },
@@ -1716,7 +1737,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1200,
+    "volume": 6170,
     "timestamp": "2026-10-12T22:01:34.000Z"
    }
   },
@@ -1731,7 +1752,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1200,
+    "volume": 6170,
     "timestamp": "2026-10-12T22:01:36.000Z"
    }
   },
@@ -1746,7 +1767,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1200,
+    "volume": 6170,
     "timestamp": "2026-10-12T22:01:38.000Z"
    }
   },
@@ -1761,7 +1782,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1200,
+    "volume": 6170,
     "timestamp": "2026-10-12T22:01:40.000Z"
    }
   },
@@ -1776,7 +1797,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1200,
+    "volume": 6170,
     "timestamp": "2026-10-12T22:01:42.000Z"
    }
   },
@@ -1791,7 +1812,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1200,
+    "volume": 6170,
     "timestamp": "2026-10-12T22:01:44.000Z"
    }
   },
@@ -1806,7 +1827,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1200,
+    "volume": 6170,
     "timestamp": "2026-10-12T22:01:46.000Z"
    }
   },
@@ -1821,7 +1842,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1200,
+    "volume": 6170,
     "timestamp": "2026-10-12T22:01:48.000Z"
    }
   },
@@ -1836,7 +1857,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1200,
+    "volume": 6170,
     "timestamp": "2026-10-12T22:01:50.000Z"
    }
   },
@@ -1851,7 +1872,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1200,
+    "volume": 6170,
     "timestamp": "2026-10-12T22:01:52.000Z"
    }
   },
@@ -1866,7 +1887,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1200,
+    "volume": 6170,
     "timestamp": "2026-10-12T22:01:54.000Z"
    }
   },
@@ -1881,7 +1902,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1200,
+    "volume": 6170,
     "timestamp": "2026-10-12T22:01:56.000Z"
    }
   },
@@ -1896,7 +1917,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1200,
+    "volume": 6170,
     "timestamp": "2026-10-12T22:01:58.000Z"
    }
   },
@@ -1911,7 +1932,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1200,
+    "volume": 6170,
     "timestamp": "2026-10-12T22:02:00.000Z"
    }
   },
@@ -1926,7 +1947,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1200,
+    "volume": 6170,
     "timestamp": "2026-10-12T22:02:02.000Z"
    }
   },
@@ -1941,7 +1962,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1200,
+    "volume": 6170,
     "timestamp": "2026-10-12T22:02:04.000Z"
    }
   },
@@ -1956,7 +1977,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1200,
+    "volume": 6170,
     "timestamp": "2026-10-12T22:02:06.000Z"
    }
   },
@@ -1992,7 +2013,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1300,
+    "volume": 6270,
     "timestamp": "2026-10-12T22:02:08.000Z"
    }
   },
@@ -2007,7 +2028,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1300,
+    "volume": 6270,
     "timestamp": "2026-10-12T22:02:10.000Z"
    }
   },
@@ -2022,7 +2043,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1300,
+    "volume": 6270,
     "timestamp": "2026-10-12T22:02:12.000Z"
    }
   },
@@ -2037,7 +2058,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1300,
+    "volume": 6270,
     "timestamp": "2026-10-12T22:02:14.000Z"
    }
   },
@@ -2052,7 +2073,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1300,
+    "volume": 6270,
     "timestamp": "2026-10-12T22:02:16.000Z"
    }
   },
@@ -2067,7 +2088,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1300,
+    "volume": 6270,
     "timestamp": "2026-10-12T22:02:18.000Z"
    }
   },
@@ -2082,7 +2103,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1300,
+    "volume": 6270,
     "timestamp": "2026-10-12T22:02:20.000Z"
    }
   },
@@ -2097,7 +2118,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1300,
+    "volume": 6270,
     "timestamp": "2026-10-12T22:02:22.000Z"
    }
   },
@@ -2112,7 +2133,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1300,
+    "volume": 6270,
     "timestamp": "2026-10-12T22:02:24.000Z"
    }
   },
@@ -2127,7 +2148,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1300,
+    "volume": 6270,
     "timestamp": "2026-10-12T22:02:26.000Z"
    }
   },
@@ -2142,7 +2163,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1300,
+    "volume": 6270,
     "timestamp": "2026-10-12T22:02:28.000Z"
    }
   },
@@ -2157,7 +2178,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1300,
+    "volume": 6270,
     "timestamp": "2026-10-12T22:02:30.000Z"
    }
   },
@@ -2172,7 +2193,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1300,
+    "volume": 6270,
     "timestamp": "2026-10-12T22:02:32.000Z"
    }
   },
@@ -2187,7 +2208,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1300,
+    "volume": 6270,
     "timestamp": "2026-10-12T22:02:34.000Z"
    }
   },
@@ -2202,7 +2223,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1300,
+    "volume": 6270,
     "timestamp": "2026-10-12T22:02:36.000Z"
    }
   },
@@ -2217,7 +2238,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1300,
+    "volume": 6270,
     "timestamp": "2026-10-12T22:02:38.000Z"
    }
   },
@@ -2232,7 +2253,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1300,
+    "volume": 6270,
     "timestamp": "2026-10-12T22:02:40.000Z"
    }
   },
@@ -2247,7 +2268,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1300,
+    "volume": 6270,
     "timestamp": "2026-10-12T22:02:42.000Z"
    }
   },
@@ -2262,7 +2283,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1300,
+    "volume": 6270,
     "timestamp": "2026-10-12T22:02:44.000Z"
    }
   },
@@ -2277,7 +2298,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1300,
+    "volume": 6270,
     "timestamp": "2026-10-12T22:02:46.000Z"
    }
   },
@@ -2292,7 +2313,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1300,
+    "volume": 6270,
     "timestamp": "2026-10-12T22:02:48.000Z"
    }
   },
@@ -2307,7 +2328,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1300,
+    "volume": 6270,
     "timestamp": "2026-10-12T22:02:50.000Z"
    }
   },
@@ -2322,7 +2343,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1300,
+    "volume": 6270,
     "timestamp": "2026-10-12T22:02:52.000Z"
    }
   },
@@ -2337,7 +2358,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1300,
+    "volume": 6270,
     "timestamp": "2026-10-12T22:02:54.000Z"
    }
   },
@@ -2352,7 +2373,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1300,
+    "volume": 6270,
     "timestamp": "2026-10-12T22:02:56.000Z"
    }
   },
@@ -2367,7 +2388,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1300,
+    "volume": 6270,
     "timestamp": "2026-10-12T22:02:58.000Z"
    }
   },
@@ -2382,7 +2403,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1300,
+    "volume": 6270,
     "timestamp": "2026-10-12T22:03:00.000Z"
    }
   },
@@ -2397,7 +2418,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1300,
+    "volume": 6270,
     "timestamp": "2026-10-12T22:03:02.000Z"
    }
   },
@@ -2412,7 +2433,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1300,
+    "volume": 6270,
     "timestamp": "2026-10-12T22:03:04.000Z"
    }
   },
@@ -2427,7 +2448,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1300,
+    "volume": 6270,
     "timestamp": "2026-10-12T22:03:06.000Z"
    }
   },
@@ -2443,14 +2464,14 @@
     {
      "symbolId": "F.US.ENQ",
      "price": 100,
-     "volume": 60,
+     "volume": 66,
      "type": 0,
      "timestamp": "2026-10-12T22:03:05.000Z"
     },
     {
      "symbolId": "F.US.ENQ",
      "price": 99.75,
-     "volume": 40,
+     "volume": 44,
      "type": 1,
      "timestamp": "2026-10-12T22:03:05.000Z"
     }
@@ -2463,7 +2484,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1400,
+    "volume": 6380,
     "timestamp": "2026-10-12T22:03:08.000Z"
    }
   },
@@ -2478,7 +2499,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1400,
+    "volume": 6380,
     "timestamp": "2026-10-12T22:03:10.000Z"
    }
   },
@@ -2493,7 +2514,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1400,
+    "volume": 6380,
     "timestamp": "2026-10-12T22:03:12.000Z"
    }
   },
@@ -2508,7 +2529,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1400,
+    "volume": 6380,
     "timestamp": "2026-10-12T22:03:14.000Z"
    }
   },
@@ -2523,7 +2544,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1400,
+    "volume": 6380,
     "timestamp": "2026-10-12T22:03:16.000Z"
    }
   },
@@ -2538,7 +2559,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1400,
+    "volume": 6380,
     "timestamp": "2026-10-12T22:03:18.000Z"
    }
   },
@@ -2553,7 +2574,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1400,
+    "volume": 6380,
     "timestamp": "2026-10-12T22:03:20.000Z"
    }
   },
@@ -2568,7 +2589,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1400,
+    "volume": 6380,
     "timestamp": "2026-10-12T22:03:22.000Z"
    }
   },
@@ -2583,7 +2604,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1400,
+    "volume": 6380,
     "timestamp": "2026-10-12T22:03:24.000Z"
    }
   },
@@ -2598,7 +2619,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1400,
+    "volume": 6380,
     "timestamp": "2026-10-12T22:03:26.000Z"
    }
   },
@@ -2613,7 +2634,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1400,
+    "volume": 6380,
     "timestamp": "2026-10-12T22:03:28.000Z"
    }
   },
@@ -2628,7 +2649,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1400,
+    "volume": 6380,
     "timestamp": "2026-10-12T22:03:30.000Z"
    }
   },
@@ -2643,7 +2664,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1400,
+    "volume": 6380,
     "timestamp": "2026-10-12T22:03:32.000Z"
    }
   },
@@ -2658,7 +2679,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1400,
+    "volume": 6380,
     "timestamp": "2026-10-12T22:03:34.000Z"
    }
   },
@@ -2673,7 +2694,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1400,
+    "volume": 6380,
     "timestamp": "2026-10-12T22:03:36.000Z"
    }
   },
@@ -2688,7 +2709,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1400,
+    "volume": 6380,
     "timestamp": "2026-10-12T22:03:38.000Z"
    }
   },
@@ -2703,7 +2724,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1400,
+    "volume": 6380,
     "timestamp": "2026-10-12T22:03:40.000Z"
    }
   },
@@ -2718,7 +2739,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1400,
+    "volume": 6380,
     "timestamp": "2026-10-12T22:03:42.000Z"
    }
   },
@@ -2733,7 +2754,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1400,
+    "volume": 6380,
     "timestamp": "2026-10-12T22:03:44.000Z"
    }
   },
@@ -2748,7 +2769,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1400,
+    "volume": 6380,
     "timestamp": "2026-10-12T22:03:46.000Z"
    }
   },
@@ -2763,7 +2784,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1400,
+    "volume": 6380,
     "timestamp": "2026-10-12T22:03:48.000Z"
    }
   },
@@ -2778,7 +2799,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1400,
+    "volume": 6380,
     "timestamp": "2026-10-12T22:03:50.000Z"
    }
   },
@@ -2793,7 +2814,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1400,
+    "volume": 6380,
     "timestamp": "2026-10-12T22:03:52.000Z"
    }
   },
@@ -2808,7 +2829,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1400,
+    "volume": 6380,
     "timestamp": "2026-10-12T22:03:54.000Z"
    }
   },
@@ -2823,7 +2844,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1400,
+    "volume": 6380,
     "timestamp": "2026-10-12T22:03:56.000Z"
    }
   },
@@ -2838,7 +2859,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1400,
+    "volume": 6380,
     "timestamp": "2026-10-12T22:03:58.000Z"
    }
   },
@@ -2853,7 +2874,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1400,
+    "volume": 6380,
     "timestamp": "2026-10-12T22:04:00.000Z"
    }
   },
@@ -2868,7 +2889,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1400,
+    "volume": 6380,
     "timestamp": "2026-10-12T22:04:02.000Z"
    }
   },
@@ -2883,7 +2904,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1400,
+    "volume": 6380,
     "timestamp": "2026-10-12T22:04:04.000Z"
    }
   },
@@ -2898,7 +2919,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1400,
+    "volume": 6380,
     "timestamp": "2026-10-12T22:04:06.000Z"
    }
   },
@@ -2914,14 +2935,14 @@
     {
      "symbolId": "F.US.ENQ",
      "price": 100,
-     "volume": 60,
+     "volume": 72,
      "type": 0,
      "timestamp": "2026-10-12T22:04:05.000Z"
     },
     {
      "symbolId": "F.US.ENQ",
      "price": 99.75,
-     "volume": 40,
+     "volume": 48,
      "type": 1,
      "timestamp": "2026-10-12T22:04:05.000Z"
     }
@@ -2934,7 +2955,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1500,
+    "volume": 6500,
     "timestamp": "2026-10-12T22:04:08.000Z"
    }
   },
@@ -2949,7 +2970,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1500,
+    "volume": 6500,
     "timestamp": "2026-10-12T22:04:10.000Z"
    }
   },
@@ -2964,7 +2985,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1500,
+    "volume": 6500,
     "timestamp": "2026-10-12T22:04:12.000Z"
    }
   },
@@ -2979,7 +3000,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1500,
+    "volume": 6500,
     "timestamp": "2026-10-12T22:04:14.000Z"
    }
   },
@@ -2994,7 +3015,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1500,
+    "volume": 6500,
     "timestamp": "2026-10-12T22:04:16.000Z"
    }
   },
@@ -3009,7 +3030,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1500,
+    "volume": 6500,
     "timestamp": "2026-10-12T22:04:18.000Z"
    }
   },
@@ -3024,7 +3045,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1500,
+    "volume": 6500,
     "timestamp": "2026-10-12T22:04:20.000Z"
    }
   },
@@ -3039,7 +3060,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1500,
+    "volume": 6500,
     "timestamp": "2026-10-12T22:04:22.000Z"
    }
   },
@@ -3054,7 +3075,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1500,
+    "volume": 6500,
     "timestamp": "2026-10-12T22:04:24.000Z"
    }
   },
@@ -3069,7 +3090,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1500,
+    "volume": 6500,
     "timestamp": "2026-10-12T22:04:26.000Z"
    }
   },
@@ -3084,7 +3105,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1500,
+    "volume": 6500,
     "timestamp": "2026-10-12T22:04:28.000Z"
    }
   },
@@ -3099,7 +3120,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1500,
+    "volume": 6500,
     "timestamp": "2026-10-12T22:04:30.000Z"
    }
   },
@@ -3114,7 +3135,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1500,
+    "volume": 6500,
     "timestamp": "2026-10-12T22:04:32.000Z"
    }
   },
@@ -3129,7 +3150,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1500,
+    "volume": 6500,
     "timestamp": "2026-10-12T22:04:34.000Z"
    }
   },
@@ -3144,7 +3165,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1500,
+    "volume": 6500,
     "timestamp": "2026-10-12T22:04:36.000Z"
    }
   },
@@ -3159,7 +3180,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1500,
+    "volume": 6500,
     "timestamp": "2026-10-12T22:04:38.000Z"
    }
   },
@@ -3174,7 +3195,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1500,
+    "volume": 6500,
     "timestamp": "2026-10-12T22:04:40.000Z"
    }
   },
@@ -3189,7 +3210,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1500,
+    "volume": 6500,
     "timestamp": "2026-10-12T22:04:42.000Z"
    }
   },
@@ -3204,7 +3225,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1500,
+    "volume": 6500,
     "timestamp": "2026-10-12T22:04:44.000Z"
    }
   },
@@ -3219,7 +3240,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1500,
+    "volume": 6500,
     "timestamp": "2026-10-12T22:04:46.000Z"
    }
   },
@@ -3234,7 +3255,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1500,
+    "volume": 6500,
     "timestamp": "2026-10-12T22:04:48.000Z"
    }
   },
@@ -3249,7 +3270,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1500,
+    "volume": 6500,
     "timestamp": "2026-10-12T22:04:50.000Z"
    }
   },
@@ -3264,7 +3285,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1500,
+    "volume": 6500,
     "timestamp": "2026-10-12T22:04:52.000Z"
    }
   },
@@ -3279,7 +3300,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1500,
+    "volume": 6500,
     "timestamp": "2026-10-12T22:04:54.000Z"
    }
   },
@@ -3294,7 +3315,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1500,
+    "volume": 6500,
     "timestamp": "2026-10-12T22:04:56.000Z"
    }
   },
@@ -3309,7 +3330,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1500,
+    "volume": 6500,
     "timestamp": "2026-10-12T22:04:58.000Z"
    }
   },
@@ -3324,7 +3345,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1500,
+    "volume": 6500,
     "timestamp": "2026-10-12T22:05:00.000Z"
    }
   },
@@ -3339,7 +3360,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1500,
+    "volume": 6500,
     "timestamp": "2026-10-12T22:05:02.000Z"
    }
   },
@@ -3354,7 +3375,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1500,
+    "volume": 6500,
     "timestamp": "2026-10-12T22:05:04.000Z"
    }
   },
@@ -3369,7 +3390,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1500,
+    "volume": 6500,
     "timestamp": "2026-10-12T22:05:06.000Z"
    }
   },
@@ -3385,14 +3406,14 @@
     {
      "symbolId": "F.US.ENQ",
      "price": 100,
-     "volume": 60,
+     "volume": 78,
      "type": 0,
      "timestamp": "2026-10-12T22:05:05.000Z"
     },
     {
      "symbolId": "F.US.ENQ",
      "price": 99.75,
-     "volume": 40,
+     "volume": 52,
      "type": 1,
      "timestamp": "2026-10-12T22:05:05.000Z"
     }
@@ -3405,7 +3426,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1600,
+    "volume": 6630,
     "timestamp": "2026-10-12T22:05:08.000Z"
    }
   },
@@ -3420,7 +3441,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1600,
+    "volume": 6630,
     "timestamp": "2026-10-12T22:05:10.000Z"
    }
   },
@@ -3435,7 +3456,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1600,
+    "volume": 6630,
     "timestamp": "2026-10-12T22:05:12.000Z"
    }
   },
@@ -3450,7 +3471,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1600,
+    "volume": 6630,
     "timestamp": "2026-10-12T22:05:14.000Z"
    }
   },
@@ -3465,7 +3486,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1600,
+    "volume": 6630,
     "timestamp": "2026-10-12T22:05:16.000Z"
    }
   },
@@ -3480,7 +3501,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1600,
+    "volume": 6630,
     "timestamp": "2026-10-12T22:05:18.000Z"
    }
   },
@@ -3495,7 +3516,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1600,
+    "volume": 6630,
     "timestamp": "2026-10-12T22:05:20.000Z"
    }
   },
@@ -3510,7 +3531,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1600,
+    "volume": 6630,
     "timestamp": "2026-10-12T22:05:22.000Z"
    }
   },
@@ -3525,7 +3546,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1600,
+    "volume": 6630,
     "timestamp": "2026-10-12T22:05:24.000Z"
    }
   },
@@ -3540,7 +3561,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1600,
+    "volume": 6630,
     "timestamp": "2026-10-12T22:05:26.000Z"
    }
   },
@@ -3555,7 +3576,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1600,
+    "volume": 6630,
     "timestamp": "2026-10-12T22:05:28.000Z"
    }
   },
@@ -3570,7 +3591,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1600,
+    "volume": 6630,
     "timestamp": "2026-10-12T22:05:30.000Z"
    }
   },
@@ -3585,7 +3606,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1600,
+    "volume": 6630,
     "timestamp": "2026-10-12T22:05:32.000Z"
    }
   },
@@ -3600,7 +3621,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1600,
+    "volume": 6630,
     "timestamp": "2026-10-12T22:05:34.000Z"
    }
   },
@@ -3615,7 +3636,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1600,
+    "volume": 6630,
     "timestamp": "2026-10-12T22:05:36.000Z"
    }
   },
@@ -3630,7 +3651,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1600,
+    "volume": 6630,
     "timestamp": "2026-10-12T22:05:38.000Z"
    }
   },
@@ -3645,7 +3666,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1600,
+    "volume": 6630,
     "timestamp": "2026-10-12T22:05:40.000Z"
    }
   },
@@ -3660,7 +3681,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1600,
+    "volume": 6630,
     "timestamp": "2026-10-12T22:05:42.000Z"
    }
   },
@@ -3675,7 +3696,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1600,
+    "volume": 6630,
     "timestamp": "2026-10-12T22:05:44.000Z"
    }
   },
@@ -3690,7 +3711,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1600,
+    "volume": 6630,
     "timestamp": "2026-10-12T22:05:46.000Z"
    }
   },
@@ -3705,7 +3726,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1600,
+    "volume": 6630,
     "timestamp": "2026-10-12T22:05:48.000Z"
    }
   },
@@ -3720,7 +3741,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1600,
+    "volume": 6630,
     "timestamp": "2026-10-12T22:05:50.000Z"
    }
   },
@@ -3735,7 +3756,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1600,
+    "volume": 6630,
     "timestamp": "2026-10-12T22:05:52.000Z"
    }
   },
@@ -3750,7 +3771,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1600,
+    "volume": 6630,
     "timestamp": "2026-10-12T22:05:54.000Z"
    }
   },
@@ -3765,7 +3786,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1600,
+    "volume": 6630,
     "timestamp": "2026-10-12T22:05:56.000Z"
    }
   },
@@ -3780,7 +3801,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1600,
+    "volume": 6630,
     "timestamp": "2026-10-12T22:05:58.000Z"
    }
   },
@@ -3795,7 +3816,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1600,
+    "volume": 6630,
     "timestamp": "2026-10-12T22:06:00.000Z"
    }
   },
@@ -3810,7 +3831,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1600,
+    "volume": 6630,
     "timestamp": "2026-10-12T22:06:02.000Z"
    }
   },
@@ -3825,7 +3846,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1600,
+    "volume": 6630,
     "timestamp": "2026-10-12T22:06:04.000Z"
    }
   },
@@ -3840,7 +3861,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 99.75,
-    "volume": 1600,
+    "volume": 6630,
     "timestamp": "2026-10-12T22:06:06.000Z"
    }
   },
@@ -3876,7 +3897,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.25,
-    "volume": 1611,
+    "volume": 6641,
     "timestamp": "2026-10-12T22:06:08.000Z"
    }
   },
@@ -3891,7 +3912,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.25,
-    "volume": 1611,
+    "volume": 6641,
     "timestamp": "2026-10-12T22:06:10.000Z"
    }
   },
@@ -3906,7 +3927,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.25,
-    "volume": 1611,
+    "volume": 6641,
     "timestamp": "2026-10-12T22:06:12.000Z"
    }
   },
@@ -3921,7 +3942,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.25,
-    "volume": 1611,
+    "volume": 6641,
     "timestamp": "2026-10-12T22:06:14.000Z"
    }
   },
@@ -3936,7 +3957,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.25,
-    "volume": 1611,
+    "volume": 6641,
     "timestamp": "2026-10-12T22:06:16.000Z"
    }
   },
@@ -3951,7 +3972,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.25,
-    "volume": 1611,
+    "volume": 6641,
     "timestamp": "2026-10-12T22:06:18.000Z"
    }
   },
@@ -3966,7 +3987,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.25,
-    "volume": 1611,
+    "volume": 6641,
     "timestamp": "2026-10-12T22:06:20.000Z"
    }
   },
@@ -3981,7 +4002,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.25,
-    "volume": 1611,
+    "volume": 6641,
     "timestamp": "2026-10-12T22:06:22.000Z"
    }
   },
@@ -3996,7 +4017,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.25,
-    "volume": 1611,
+    "volume": 6641,
     "timestamp": "2026-10-12T22:06:24.000Z"
    }
   },
@@ -4011,7 +4032,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.25,
-    "volume": 1611,
+    "volume": 6641,
     "timestamp": "2026-10-12T22:06:26.000Z"
    }
   },
@@ -4026,7 +4047,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.25,
-    "volume": 1611,
+    "volume": 6641,
     "timestamp": "2026-10-12T22:06:28.000Z"
    }
   },
@@ -4041,7 +4062,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.25,
-    "volume": 1611,
+    "volume": 6641,
     "timestamp": "2026-10-12T22:06:30.000Z"
    }
   },
@@ -4056,7 +4077,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.25,
-    "volume": 1611,
+    "volume": 6641,
     "timestamp": "2026-10-12T22:06:32.000Z"
    }
   },
@@ -4071,7 +4092,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.25,
-    "volume": 1611,
+    "volume": 6641,
     "timestamp": "2026-10-12T22:06:34.000Z"
    }
   },
@@ -4086,7 +4107,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.25,
-    "volume": 1611,
+    "volume": 6641,
     "timestamp": "2026-10-12T22:06:36.000Z"
    }
   },
@@ -4101,7 +4122,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.25,
-    "volume": 1611,
+    "volume": 6641,
     "timestamp": "2026-10-12T22:06:38.000Z"
    }
   },
@@ -4116,7 +4137,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.25,
-    "volume": 1611,
+    "volume": 6641,
     "timestamp": "2026-10-12T22:06:40.000Z"
    }
   },
@@ -4131,7 +4152,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.25,
-    "volume": 1611,
+    "volume": 6641,
     "timestamp": "2026-10-12T22:06:42.000Z"
    }
   },
@@ -4146,7 +4167,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.25,
-    "volume": 1611,
+    "volume": 6641,
     "timestamp": "2026-10-12T22:06:44.000Z"
    }
   },
@@ -4161,7 +4182,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.25,
-    "volume": 1611,
+    "volume": 6641,
     "timestamp": "2026-10-12T22:06:46.000Z"
    }
   },
@@ -4176,7 +4197,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.25,
-    "volume": 1611,
+    "volume": 6641,
     "timestamp": "2026-10-12T22:06:48.000Z"
    }
   },
@@ -4191,7 +4212,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.25,
-    "volume": 1611,
+    "volume": 6641,
     "timestamp": "2026-10-12T22:06:50.000Z"
    }
   },
@@ -4206,7 +4227,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.25,
-    "volume": 1611,
+    "volume": 6641,
     "timestamp": "2026-10-12T22:06:52.000Z"
    }
   },
@@ -4221,7 +4242,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.25,
-    "volume": 1611,
+    "volume": 6641,
     "timestamp": "2026-10-12T22:06:54.000Z"
    }
   },
@@ -4236,7 +4257,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.25,
-    "volume": 1611,
+    "volume": 6641,
     "timestamp": "2026-10-12T22:06:56.000Z"
    }
   },
@@ -4251,7 +4272,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.25,
-    "volume": 1611,
+    "volume": 6641,
     "timestamp": "2026-10-12T22:06:58.000Z"
    }
   },
@@ -4266,7 +4287,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.25,
-    "volume": 1611,
+    "volume": 6641,
     "timestamp": "2026-10-12T22:07:00.000Z"
    }
   },
@@ -4281,7 +4302,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.25,
-    "volume": 1611,
+    "volume": 6641,
     "timestamp": "2026-10-12T22:07:02.000Z"
    }
   },
@@ -4296,7 +4317,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.25,
-    "volume": 1611,
+    "volume": 6641,
     "timestamp": "2026-10-12T22:07:04.000Z"
    }
   },
@@ -4311,7 +4332,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.25,
-    "volume": 1611,
+    "volume": 6641,
     "timestamp": "2026-10-12T22:07:06.000Z"
    }
   },
@@ -4361,7 +4382,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.5,
-    "volume": 2411,
+    "volume": 7441,
     "timestamp": "2026-10-12T22:07:08.000Z"
    }
   },
@@ -4376,7 +4397,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.5,
-    "volume": 2411,
+    "volume": 7441,
     "timestamp": "2026-10-12T22:07:10.000Z"
    }
   },
@@ -4391,7 +4412,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.5,
-    "volume": 2411,
+    "volume": 7441,
     "timestamp": "2026-10-12T22:07:12.000Z"
    }
   },
@@ -4406,7 +4427,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.5,
-    "volume": 2411,
+    "volume": 7441,
     "timestamp": "2026-10-12T22:07:14.000Z"
    }
   },
@@ -4421,7 +4442,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.5,
-    "volume": 2411,
+    "volume": 7441,
     "timestamp": "2026-10-12T22:07:16.000Z"
    }
   },
@@ -4436,7 +4457,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.5,
-    "volume": 2411,
+    "volume": 7441,
     "timestamp": "2026-10-12T22:07:18.000Z"
    }
   },
@@ -4451,7 +4472,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.5,
-    "volume": 2411,
+    "volume": 7441,
     "timestamp": "2026-10-12T22:07:20.000Z"
    }
   },
@@ -4466,7 +4487,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.5,
-    "volume": 2411,
+    "volume": 7441,
     "timestamp": "2026-10-12T22:07:22.000Z"
    }
   },
@@ -4481,7 +4502,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.5,
-    "volume": 2411,
+    "volume": 7441,
     "timestamp": "2026-10-12T22:07:24.000Z"
    }
   },
@@ -4496,7 +4517,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.5,
-    "volume": 2411,
+    "volume": 7441,
     "timestamp": "2026-10-12T22:07:26.000Z"
    }
   },
@@ -4511,7 +4532,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.5,
-    "volume": 2411,
+    "volume": 7441,
     "timestamp": "2026-10-12T22:07:28.000Z"
    }
   },
@@ -4526,7 +4547,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.5,
-    "volume": 2411,
+    "volume": 7441,
     "timestamp": "2026-10-12T22:07:30.000Z"
    }
   },
@@ -4541,7 +4562,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.5,
-    "volume": 2411,
+    "volume": 7441,
     "timestamp": "2026-10-12T22:07:32.000Z"
    }
   },
@@ -4556,7 +4577,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.5,
-    "volume": 2411,
+    "volume": 7441,
     "timestamp": "2026-10-12T22:07:34.000Z"
    }
   },
@@ -4571,7 +4592,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.5,
-    "volume": 2411,
+    "volume": 7441,
     "timestamp": "2026-10-12T22:07:36.000Z"
    }
   },
@@ -4586,7 +4607,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.5,
-    "volume": 2411,
+    "volume": 7441,
     "timestamp": "2026-10-12T22:07:38.000Z"
    }
   },
@@ -4601,7 +4622,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.5,
-    "volume": 2411,
+    "volume": 7441,
     "timestamp": "2026-10-12T22:07:40.000Z"
    }
   },
@@ -4616,7 +4637,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.5,
-    "volume": 2411,
+    "volume": 7441,
     "timestamp": "2026-10-12T22:07:42.000Z"
    }
   },
@@ -4631,7 +4652,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.5,
-    "volume": 2411,
+    "volume": 7441,
     "timestamp": "2026-10-12T22:07:44.000Z"
    }
   },
@@ -4646,7 +4667,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.5,
-    "volume": 2411,
+    "volume": 7441,
     "timestamp": "2026-10-12T22:07:46.000Z"
    }
   },
@@ -4661,7 +4682,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.5,
-    "volume": 2411,
+    "volume": 7441,
     "timestamp": "2026-10-12T22:07:48.000Z"
    }
   },
@@ -4676,7 +4697,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.5,
-    "volume": 2411,
+    "volume": 7441,
     "timestamp": "2026-10-12T22:07:50.000Z"
    }
   },
@@ -4691,7 +4712,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.5,
-    "volume": 2411,
+    "volume": 7441,
     "timestamp": "2026-10-12T22:07:52.000Z"
    }
   },
@@ -4706,7 +4727,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.5,
-    "volume": 2411,
+    "volume": 7441,
     "timestamp": "2026-10-12T22:07:54.000Z"
    }
   },
@@ -4721,7 +4742,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.5,
-    "volume": 2411,
+    "volume": 7441,
     "timestamp": "2026-10-12T22:07:56.000Z"
    }
   },
@@ -4736,7 +4757,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.5,
-    "volume": 2411,
+    "volume": 7441,
     "timestamp": "2026-10-12T22:07:58.000Z"
    }
   },
@@ -4751,7 +4772,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.5,
-    "volume": 2411,
+    "volume": 7441,
     "timestamp": "2026-10-12T22:08:00.000Z"
    }
   },
@@ -4766,7 +4787,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.5,
-    "volume": 2411,
+    "volume": 7441,
     "timestamp": "2026-10-12T22:08:02.000Z"
    }
   },
@@ -4781,7 +4802,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.5,
-    "volume": 2411,
+    "volume": 7441,
     "timestamp": "2026-10-12T22:08:04.000Z"
    }
   },
@@ -4796,7 +4817,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.5,
-    "volume": 2411,
+    "volume": 7441,
     "timestamp": "2026-10-12T22:08:06.000Z"
    }
   },
@@ -4832,7 +4853,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.75,
-    "volume": 2571,
+    "volume": 7601,
     "timestamp": "2026-10-12T22:08:08.000Z"
    }
   },
@@ -4847,7 +4868,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.75,
-    "volume": 2571,
+    "volume": 7601,
     "timestamp": "2026-10-12T22:08:10.000Z"
    }
   },
@@ -4862,7 +4883,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.75,
-    "volume": 2571,
+    "volume": 7601,
     "timestamp": "2026-10-12T22:08:12.000Z"
    }
   },
@@ -4877,7 +4898,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.75,
-    "volume": 2571,
+    "volume": 7601,
     "timestamp": "2026-10-12T22:08:14.000Z"
    }
   },
@@ -4892,7 +4913,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.75,
-    "volume": 2571,
+    "volume": 7601,
     "timestamp": "2026-10-12T22:08:16.000Z"
    }
   },
@@ -4907,7 +4928,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.75,
-    "volume": 2571,
+    "volume": 7601,
     "timestamp": "2026-10-12T22:08:18.000Z"
    }
   },
@@ -4922,7 +4943,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.75,
-    "volume": 2571,
+    "volume": 7601,
     "timestamp": "2026-10-12T22:08:20.000Z"
    }
   },
@@ -4937,7 +4958,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.75,
-    "volume": 2571,
+    "volume": 7601,
     "timestamp": "2026-10-12T22:08:22.000Z"
    }
   },
@@ -4952,7 +4973,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.75,
-    "volume": 2571,
+    "volume": 7601,
     "timestamp": "2026-10-12T22:08:24.000Z"
    }
   },
@@ -4967,7 +4988,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.75,
-    "volume": 2571,
+    "volume": 7601,
     "timestamp": "2026-10-12T22:08:26.000Z"
    }
   },
@@ -4982,7 +5003,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.75,
-    "volume": 2571,
+    "volume": 7601,
     "timestamp": "2026-10-12T22:08:28.000Z"
    }
   },
@@ -4997,7 +5018,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.75,
-    "volume": 2571,
+    "volume": 7601,
     "timestamp": "2026-10-12T22:08:30.000Z"
    }
   },
@@ -5012,7 +5033,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.75,
-    "volume": 2571,
+    "volume": 7601,
     "timestamp": "2026-10-12T22:08:32.000Z"
    }
   },
@@ -5027,7 +5048,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.75,
-    "volume": 2571,
+    "volume": 7601,
     "timestamp": "2026-10-12T22:08:34.000Z"
    }
   },
@@ -5042,7 +5063,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.75,
-    "volume": 2571,
+    "volume": 7601,
     "timestamp": "2026-10-12T22:08:36.000Z"
    }
   },
@@ -5057,7 +5078,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.75,
-    "volume": 2571,
+    "volume": 7601,
     "timestamp": "2026-10-12T22:08:38.000Z"
    }
   },
@@ -5072,7 +5093,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.75,
-    "volume": 2571,
+    "volume": 7601,
     "timestamp": "2026-10-12T22:08:40.000Z"
    }
   },
@@ -5087,7 +5108,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.75,
-    "volume": 2571,
+    "volume": 7601,
     "timestamp": "2026-10-12T22:08:42.000Z"
    }
   },
@@ -5102,7 +5123,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.75,
-    "volume": 2571,
+    "volume": 7601,
     "timestamp": "2026-10-12T22:08:44.000Z"
    }
   },
@@ -5117,7 +5138,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.75,
-    "volume": 2571,
+    "volume": 7601,
     "timestamp": "2026-10-12T22:08:46.000Z"
    }
   },
@@ -5132,7 +5153,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.75,
-    "volume": 2571,
+    "volume": 7601,
     "timestamp": "2026-10-12T22:08:48.000Z"
    }
   },
@@ -5147,7 +5168,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.75,
-    "volume": 2571,
+    "volume": 7601,
     "timestamp": "2026-10-12T22:08:50.000Z"
    }
   },
@@ -5162,7 +5183,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.75,
-    "volume": 2571,
+    "volume": 7601,
     "timestamp": "2026-10-12T22:08:52.000Z"
    }
   },
@@ -5177,7 +5198,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.75,
-    "volume": 2571,
+    "volume": 7601,
     "timestamp": "2026-10-12T22:08:54.000Z"
    }
   },
@@ -5192,7 +5213,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.75,
-    "volume": 2571,
+    "volume": 7601,
     "timestamp": "2026-10-12T22:08:56.000Z"
    }
   },
@@ -5207,7 +5228,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.75,
-    "volume": 2571,
+    "volume": 7601,
     "timestamp": "2026-10-12T22:08:58.000Z"
    }
   },
@@ -5222,7 +5243,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.75,
-    "volume": 2571,
+    "volume": 7601,
     "timestamp": "2026-10-12T22:09:00.000Z"
    }
   },
@@ -5237,7 +5258,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.75,
-    "volume": 2571,
+    "volume": 7601,
     "timestamp": "2026-10-12T22:09:02.000Z"
    }
   },
@@ -5252,7 +5273,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.75,
-    "volume": 2571,
+    "volume": 7601,
     "timestamp": "2026-10-12T22:09:04.000Z"
    }
   },
@@ -5267,7 +5288,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100.75,
-    "volume": 2571,
+    "volume": 7601,
     "timestamp": "2026-10-12T22:09:06.000Z"
    }
   },
@@ -5303,7 +5324,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2671,
+    "volume": 7701,
     "timestamp": "2026-10-12T22:09:08.000Z"
    }
   },
@@ -5318,7 +5339,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2671,
+    "volume": 7701,
     "timestamp": "2026-10-12T22:09:10.000Z"
    }
   },
@@ -5333,7 +5354,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2671,
+    "volume": 7701,
     "timestamp": "2026-10-12T22:09:12.000Z"
    }
   },
@@ -5348,7 +5369,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2671,
+    "volume": 7701,
     "timestamp": "2026-10-12T22:09:14.000Z"
    }
   },
@@ -5363,7 +5384,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2671,
+    "volume": 7701,
     "timestamp": "2026-10-12T22:09:16.000Z"
    }
   },
@@ -5378,7 +5399,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2671,
+    "volume": 7701,
     "timestamp": "2026-10-12T22:09:18.000Z"
    }
   },
@@ -5393,7 +5414,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2671,
+    "volume": 7701,
     "timestamp": "2026-10-12T22:09:20.000Z"
    }
   },
@@ -5408,7 +5429,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2671,
+    "volume": 7701,
     "timestamp": "2026-10-12T22:09:22.000Z"
    }
   },
@@ -5423,7 +5444,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2671,
+    "volume": 7701,
     "timestamp": "2026-10-12T22:09:24.000Z"
    }
   },
@@ -5438,7 +5459,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2671,
+    "volume": 7701,
     "timestamp": "2026-10-12T22:09:26.000Z"
    }
   },
@@ -5453,7 +5474,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2671,
+    "volume": 7701,
     "timestamp": "2026-10-12T22:09:28.000Z"
    }
   },
@@ -5468,7 +5489,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2671,
+    "volume": 7701,
     "timestamp": "2026-10-12T22:09:30.000Z"
    }
   },
@@ -5483,7 +5504,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2671,
+    "volume": 7701,
     "timestamp": "2026-10-12T22:09:32.000Z"
    }
   },
@@ -5498,7 +5519,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2671,
+    "volume": 7701,
     "timestamp": "2026-10-12T22:09:34.000Z"
    }
   },
@@ -5513,7 +5534,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2671,
+    "volume": 7701,
     "timestamp": "2026-10-12T22:09:36.000Z"
    }
   },
@@ -5528,7 +5549,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2671,
+    "volume": 7701,
     "timestamp": "2026-10-12T22:09:38.000Z"
    }
   },
@@ -5543,7 +5564,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2671,
+    "volume": 7701,
     "timestamp": "2026-10-12T22:09:40.000Z"
    }
   },
@@ -5558,7 +5579,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2671,
+    "volume": 7701,
     "timestamp": "2026-10-12T22:09:42.000Z"
    }
   },
@@ -5573,7 +5594,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2671,
+    "volume": 7701,
     "timestamp": "2026-10-12T22:09:44.000Z"
    }
   },
@@ -5588,7 +5609,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2671,
+    "volume": 7701,
     "timestamp": "2026-10-12T22:09:46.000Z"
    }
   },
@@ -5603,7 +5624,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2671,
+    "volume": 7701,
     "timestamp": "2026-10-12T22:09:48.000Z"
    }
   },
@@ -5618,7 +5639,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2671,
+    "volume": 7701,
     "timestamp": "2026-10-12T22:09:50.000Z"
    }
   },
@@ -5633,7 +5654,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2671,
+    "volume": 7701,
     "timestamp": "2026-10-12T22:09:52.000Z"
    }
   },
@@ -5648,7 +5669,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2671,
+    "volume": 7701,
     "timestamp": "2026-10-12T22:09:54.000Z"
    }
   },
@@ -5663,7 +5684,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2671,
+    "volume": 7701,
     "timestamp": "2026-10-12T22:09:56.000Z"
    }
   },
@@ -5678,7 +5699,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2671,
+    "volume": 7701,
     "timestamp": "2026-10-12T22:09:58.000Z"
    }
   },
@@ -5693,7 +5714,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2671,
+    "volume": 7701,
     "timestamp": "2026-10-12T22:10:00.000Z"
    }
   },
@@ -5708,7 +5729,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2671,
+    "volume": 7701,
     "timestamp": "2026-10-12T22:10:02.000Z"
    }
   },
@@ -5723,7 +5744,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2671,
+    "volume": 7701,
     "timestamp": "2026-10-12T22:10:04.000Z"
    }
   },
@@ -5738,7 +5759,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2671,
+    "volume": 7701,
     "timestamp": "2026-10-12T22:10:06.000Z"
    }
   },
@@ -5773,7 +5794,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2678,
+    "volume": 7708,
     "timestamp": "2026-10-12T22:10:08.000Z"
    }
   },
@@ -5788,7 +5809,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2678,
+    "volume": 7708,
     "timestamp": "2026-10-12T22:10:10.000Z"
    }
   },
@@ -5803,7 +5824,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2678,
+    "volume": 7708,
     "timestamp": "2026-10-12T22:10:12.000Z"
    }
   },
@@ -5818,7 +5839,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2678,
+    "volume": 7708,
     "timestamp": "2026-10-12T22:10:14.000Z"
    }
   },
@@ -5833,7 +5854,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2678,
+    "volume": 7708,
     "timestamp": "2026-10-12T22:10:16.000Z"
    }
   },
@@ -5848,7 +5869,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2678,
+    "volume": 7708,
     "timestamp": "2026-10-12T22:10:18.000Z"
    }
   },
@@ -5863,7 +5884,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2678,
+    "volume": 7708,
     "timestamp": "2026-10-12T22:10:20.000Z"
    }
   },
@@ -5878,7 +5899,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2678,
+    "volume": 7708,
     "timestamp": "2026-10-12T22:10:22.000Z"
    }
   },
@@ -5893,7 +5914,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2678,
+    "volume": 7708,
     "timestamp": "2026-10-12T22:10:24.000Z"
    }
   },
@@ -5908,7 +5929,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2678,
+    "volume": 7708,
     "timestamp": "2026-10-12T22:10:26.000Z"
    }
   },
@@ -5923,7 +5944,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2678,
+    "volume": 7708,
     "timestamp": "2026-10-12T22:10:28.000Z"
    }
   },
@@ -5938,7 +5959,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2678,
+    "volume": 7708,
     "timestamp": "2026-10-12T22:10:30.000Z"
    }
   },
@@ -5953,7 +5974,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2678,
+    "volume": 7708,
     "timestamp": "2026-10-12T22:10:32.000Z"
    }
   },
@@ -5968,7 +5989,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2678,
+    "volume": 7708,
     "timestamp": "2026-10-12T22:10:34.000Z"
    }
   },
@@ -5983,7 +6004,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2678,
+    "volume": 7708,
     "timestamp": "2026-10-12T22:10:36.000Z"
    }
   },
@@ -5998,7 +6019,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2678,
+    "volume": 7708,
     "timestamp": "2026-10-12T22:10:38.000Z"
    }
   },
@@ -6013,7 +6034,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2678,
+    "volume": 7708,
     "timestamp": "2026-10-12T22:10:40.000Z"
    }
   },
@@ -6028,7 +6049,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2678,
+    "volume": 7708,
     "timestamp": "2026-10-12T22:10:42.000Z"
    }
   },
@@ -6043,7 +6064,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2678,
+    "volume": 7708,
     "timestamp": "2026-10-12T22:10:44.000Z"
    }
   },
@@ -6058,7 +6079,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2678,
+    "volume": 7708,
     "timestamp": "2026-10-12T22:10:46.000Z"
    }
   },
@@ -6073,7 +6094,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2678,
+    "volume": 7708,
     "timestamp": "2026-10-12T22:10:48.000Z"
    }
   },
@@ -6088,7 +6109,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2678,
+    "volume": 7708,
     "timestamp": "2026-10-12T22:10:50.000Z"
    }
   },
@@ -6103,7 +6124,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2678,
+    "volume": 7708,
     "timestamp": "2026-10-12T22:10:52.000Z"
    }
   },
@@ -6118,7 +6139,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2678,
+    "volume": 7708,
     "timestamp": "2026-10-12T22:10:54.000Z"
    }
   },
@@ -6133,7 +6154,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2678,
+    "volume": 7708,
     "timestamp": "2026-10-12T22:10:56.000Z"
    }
   },
@@ -6148,7 +6169,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2678,
+    "volume": 7708,
     "timestamp": "2026-10-12T22:10:58.000Z"
    }
   },
@@ -6163,7 +6184,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2678,
+    "volume": 7708,
     "timestamp": "2026-10-12T22:11:00.000Z"
    }
   },
@@ -6178,7 +6199,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2678,
+    "volume": 7708,
     "timestamp": "2026-10-12T22:11:02.000Z"
    }
   },
@@ -6193,7 +6214,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2678,
+    "volume": 7708,
     "timestamp": "2026-10-12T22:11:04.000Z"
    }
   },
@@ -6208,7 +6229,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2678,
+    "volume": 7708,
     "timestamp": "2026-10-12T22:11:06.000Z"
    }
   },
@@ -6223,7 +6244,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2678,
+    "volume": 7708,
     "timestamp": "2026-10-12T22:11:08.000Z"
    }
   },
@@ -6238,7 +6259,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2678,
+    "volume": 7708,
     "timestamp": "2026-10-12T22:11:10.000Z"
    }
   },
@@ -6253,7 +6274,7 @@
    "payload": {
     "symbol": "F.US.ENQ",
     "lastPrice": 100,
-    "volume": 2678,
+    "volume": 7708,
     "timestamp": "2026-10-12T22:11:12.000Z"
    }
   },
@@ -6546,7 +6567,7 @@
        "largeBuy": 60,
        "largeSell": 40,
        "complete": true,
-       "cvd": 60,
+       "cvd": 54,
        "rthCvd": null,
        "poc": 100,
        "stackedBuy": 0,
@@ -6582,7 +6603,7 @@
        "largeBuy": 10,
        "largeSell": 0,
        "complete": true,
-       "cvd": 129,
+       "cvd": 135,
        "rthCvd": null,
        "poc": 100.25,
        "stackedBuy": 1,
@@ -6618,7 +6639,7 @@
        "largeBuy": 600,
        "largeSell": 200,
        "complete": true,
-       "cvd": 529,
+       "cvd": 535,
        "rthCvd": null,
        "poc": 100.25,
        "stackedBuy": 2,
@@ -6654,7 +6675,7 @@
        "largeBuy": 40,
        "largeSell": 120,
        "complete": true,
-       "cvd": 449,
+       "cvd": 455,
        "rthCvd": null,
        "poc": 100.5,
        "stackedBuy": 0,
@@ -6666,7 +6687,7 @@
        "stackedBuyVolume": 0,
        "stackedBuyVsNormal": 0,
        "stackedSellVolume": 120,
-       "stackedSellVsNormal": 1.2,
+       "stackedSellVsNormal": 1.14,
        "windows": {}
       }
      },
@@ -6690,7 +6711,7 @@
        "largeBuy": 50,
        "largeSell": 50,
        "complete": true,
-       "cvd": 449,
+       "cvd": 455,
        "rthCvd": null,
        "poc": 100,
        "stackedBuy": 0,
@@ -6791,19 +6812,19 @@
       "c": 100,
       "v": 1,
       "flow": {
-       "bv": 760,
-       "sv": 411,
-       "delta": 349,
+       "bv": 778,
+       "sv": 423,
+       "delta": 355,
        "trades": 12,
-       "volume": 1171,
-       "vwap": 100.2839453459,
-       "ofiTrade": 0.29803586678052946,
+       "volume": 1201,
+       "vwap": 100.2743547044,
+       "ofiTrade": 0.29558701082431305,
        "ofiQuote": null,
        "imbalance": null,
-       "largeBuy": 760,
-       "largeSell": 410,
+       "largeBuy": 778,
+       "largeSell": 422,
        "complete": true,
-       "cvd": 449,
+       "cvd": 455,
        "rthCvd": null,
        "poc": 100.5,
        "stackedBuy": 1,

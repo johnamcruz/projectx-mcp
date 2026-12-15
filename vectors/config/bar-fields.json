@@ -50,13 +50,13 @@
      "meaning": "Contracts bought by aggressive buyers (lifting the offer) across the price levels of this bar's stackedBuy run: the run's absolute size. 0 when there is no run. Null when stackedBuy is null."
     },
     "flow.stackedBuyVsNormal": {
-     "meaning": "stackedBuyVolume per bar minute over the session's median volume per minute before this bar (all prices; 2 decimals): 1 = the run alone traded a normal minute's volume. Null when either is unknown (under 5 minutes)."
+     "meaning": "stackedBuyVolume per bar minute over the median volume per minute of this session before the bar (2 decimals): 1 = a normal minute's volume. Null unless the session is fully known since 17:00 CT, 5+ minutes, and recent."
     },
     "flow.stackedSellVolume": {
      "meaning": "Contracts sold by aggressive sellers (hitting the bid) across the price levels of this bar's stackedSell run: the run's absolute size. 0 when there is no run. Null when stackedSell is null."
     },
     "flow.stackedSellVsNormal": {
-     "meaning": "stackedSellVolume per bar minute over the session's median volume per minute before this bar (all prices; 2 decimals): 1 = the run alone traded a normal minute's volume. Null when either is unknown (under 5 minutes)."
+     "meaning": "stackedSellVolume per bar minute over the median volume per minute of this session before the bar (2 decimals): 1 = a normal minute's volume. Null unless the session is fully known since 17:00 CT, 5+ minutes, and recent."
     }
    }
   },
@@ -107,13 +107,13 @@
      "meaning": "Contracts bought by aggressive buyers (lifting the offer) across the price levels of this bar's stackedBuy run: the run's absolute size. 0 when there is no run. Null when stackedBuy is null."
     },
     "flow.stackedBuyVsNormal": {
-     "meaning": "stackedBuyVolume per bar minute over the session's median volume per minute before this bar (all prices; 2 decimals): 1 = the run alone traded a normal minute's volume. Null when either is unknown (under 5 minutes)."
+     "meaning": "stackedBuyVolume per bar minute over the median volume per minute of this session before the bar (2 decimals): 1 = a normal minute's volume. Null unless the session is fully known since 17:00 CT, 5+ minutes, and recent."
     },
     "flow.stackedSellVolume": {
      "meaning": "Contracts sold by aggressive sellers (hitting the bid) across the price levels of this bar's stackedSell run: the run's absolute size. 0 when there is no run. Null when stackedSell is null."
     },
     "flow.stackedSellVsNormal": {
-     "meaning": "stackedSellVolume per bar minute over the session's median volume per minute before this bar (all prices; 2 decimals): 1 = the run alone traded a normal minute's volume. Null when either is unknown (under 5 minutes)."
+     "meaning": "stackedSellVolume per bar minute over the median volume per minute of this session before the bar (2 decimals): 1 = a normal minute's volume. Null unless the session is fully known since 17:00 CT, 5+ minutes, and recent."
     }
    }
   }

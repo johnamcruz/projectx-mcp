@@ -305,4 +305,23 @@ describe("the stacked runs' VsNormal after a failed session read", () => {
     expect(bad.orderFlow.sessionNote).toMatch(/CSV could not be read/);
     expect(bad.bars[0].flow).toMatchObject({ complete: true, stackedBuyVolume: 15, stackedBuyVsNormal: null });
   });
+
+  it("is null when the CSV read is cut at its size bound, and when the session read throws", async () => {
+    const cut = tmp();
+    const line = "2099-01-01T00:00:00.000Z,1,1\n";
+    writeFileSync(flowFiles(cut, NQ).csv, line.repeat(Math.ceil((8 * 1024 * 1024 + 4096) / line.length)));
+    const res = await barsWithFlow(mk(cut), NQ, [{ t: iso(T) }], "minute", 5, []);
+    expect(res.orderFlow.sessionNote).toMatch(/size bound/);
+    expect(res.bars[0].flow).toMatchObject({ complete: true, stackedBuyVolume: 15, stackedBuyVsNormal: null });
+    const throwing: FlowToolDeps = { ...mk(tmp()), flow: { ensure: async () => {}, records: (_i: string, f: number, t: number) => { if (f < T) throw new Error("feed gone"); return live(f, t); }, cachedTick: () => 0.25, warmTick: () => {} } as any };
+    const thrown = await barsWithFlow(throwing, NQ, [{ t: iso(T) }], "minute", 5, []);
+    expect(thrown.orderFlow.sessionNote).toMatch(/reading the session minutes failed/);
+    expect(thrown.bars[0].flow).toMatchObject({ complete: true, stackedBuyVolume: 15, stackedBuyVsNormal: null });
+  });
+
+  it("is null when live started mid-session and no recorder covers the start (the session is not fully known)", async () => {
+    const late = (f: number, t: number) => live(f, t).filter((r) => r.t >= T - 10 * MIN);
+    const res = await barsWithFlow({ ...mk(tmp()), config: cfg(), flow: { ensure: async () => {}, records: (_i: string, f: number, t: number) => late(f, t), cachedTick: () => 0.25, warmTick: () => {} } as any }, NQ, [{ t: iso(T) }], "minute", 5, []);
+    expect(res.bars[0].flow).toMatchObject({ complete: true, cvd: null, stackedBuyVolume: 15, stackedBuyVsNormal: null });
+  });
 });

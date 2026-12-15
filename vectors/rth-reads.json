@@ -1628,9 +1628,9 @@
        "stackedSellLow": null,
        "stackedSellHigh": null,
        "stackedBuyVolume": 15,
-       "stackedBuyVsNormal": 0.75,
+       "stackedBuyVsNormal": null,
        "stackedSellVolume": 0,
-       "stackedSellVsNormal": 0,
+       "stackedSellVsNormal": null,
        "windows": {}
       }
      }

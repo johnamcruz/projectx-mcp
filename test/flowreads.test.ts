@@ -310,11 +310,34 @@ describe("sessionVolumeNormal (get_level_flow's volumePerMin, before the bar)", 
   const S = CDT.start;
 
   it("is the median volume of the session's complete minutes with trades before the bar's start", () => {
-    const rs = [vol(S, 2), vol(S + MIN, 9), vol(S + 2 * MIN, 4), vol(S + 3 * MIN, 6), vol(S + 4 * MIN, 8), vol(S + 6 * MIN, 1000)];
-    // Before S + 5m: 2, 9, 4, 6, 8 -> median 6; the minute at S + 6m is not before the bar.
+    const rs = [vol(S, 2), vol(S + MIN, 9), vol(S + 2 * MIN, 4), vol(S + 3 * MIN, 6), vol(S + 4 * MIN, 8), vol(S + 5 * MIN, 1000)];
+    // Before S + 5m: 2, 9, 4, 6, 8 -> median 6; the minute at S + 5m is not before the bar.
     expect(sessionVolumeNormal(map(rs), S + 5 * MIN)).toBe(6);
     // An even count takes the mean of the two middle values: 2, 9, 4, 6, 8, 1000 -> (6 + 8) / 2.
-    expect(sessionVolumeNormal(map(rs), S + 7 * MIN)).toBe(7);
+    expect(sessionVolumeNormal(map(rs), S + 6 * MIN)).toBe(7);
+  });
+
+  it("is null when a minute of the session before the bar is missing (the session is not fully known)", () => {
+    const rs = [vol(S, 2), vol(S + MIN, 9), vol(S + 2 * MIN, 4), vol(S + 3 * MIN, 6), vol(S + 4 * MIN, 8), vol(S + 5 * MIN, 1000)];
+    expect(sessionVolumeNormal(map(rs.filter((r) => r.t !== S + 2 * MIN)), S + 6 * MIN)).toBeNull();
+    // A feed that started mid-session: six minutes known, the session start not.
+    expect(sessionVolumeNormal(map(rs.map((r) => ({ ...r, t: r.t + 60 * MIN }))), S + 66 * MIN)).toBeNull();
+  });
+
+  it("is null for a bar that spans the 17:00 CT session start (its last minute's session has nothing before it)", () => {
+    const prev = Array.from({ length: 30 }, (_, k) => vol(S - 30 * MIN + k * MIN, 10));
+    const m = map([...prev, ...Array.from({ length: 30 }, (_, k) => vol(S + k * MIN, 10))]);
+    // A 30-minute bar from 16:45 CT: its last minute is in the new session.
+    expect(sessionVolumeNormals(m, [S - 15 * MIN], 30).get(S - 15 * MIN)).toBeNull();
+    // A 5-minute bar from 17:10 CT: the new session's ten minutes before it are all known.
+    expect(sessionVolumeNormals(m, [S + 10 * MIN], 5).get(S + 10 * MIN)).toBe(10);
+  });
+
+  it("orders the starts with a NaN among them (never reads ahead)", () => {
+    const rs = Array.from({ length: 12 }, (_, k) => vol(S + k * MIN, k < 6 ? 10 : 1000));
+    const got = sessionVolumeNormals(map(rs), [S + 11 * MIN, NaN, S + 6 * MIN]);
+    expect(got.get(S + 6 * MIN)).toBe(10);
+    expect(got.get(NaN)).toBeNull();
   });
 
   it("needs 5 such minutes; incomplete, empty and the previous session's minutes do not count", () => {
@@ -351,7 +374,7 @@ describe("sessionVolumeNormals (one pass) equals levelNormal over each bar's ses
     const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31);
     const rs: MinuteRecord[] = [];
     for (let t = CDT.start - 90 * MIN; t < CDT.start + 300 * MIN; t += MIN) {
-      if (rnd() < 0.1) continue; // missing minute
+      if (rnd() < 0.003) continue; // a rare missing minute (the rest of its session is then unknown)
       const v = Math.floor(rnd() * 4) === 0 ? 0 : 1 + Math.floor(rnd() * 50);
       rs.push(rec(t, v ? [[100, v, "buy"]] : [], rnd() > 0.1));
     }
@@ -360,13 +383,16 @@ describe("sessionVolumeNormals (one pass) equals levelNormal over each bar's ses
     for (let k = 0; k < 120; k++) starts.push(CDT.start - 90 * MIN + Math.floor(rnd() * 390) * MIN);
     starts.push(starts[3], NaN);
     const got = sessionVolumeNormals(m, starts);
+    // Both outcomes occur (a known median and an unknown session).
+    expect([...got.values()].some((v) => v === null) && [...got.values()].some((v) => v !== null)).toBe(true);
     for (const s of starts) {
       if (!Number.isFinite(s)) {
         expect(got.get(s)).toBeNull();
         continue;
       }
       const session = s >= CDT.start ? CDT.start : CDT.start - 24 * 3600_000;
-      const want = levelNormal({ minutes: rs.filter((r) => r.t >= session && r.t < s), topSizes: null }).volumePerMin;
+      const before = rs.filter((r) => r.t >= session && r.t < s);
+      const want = before.length === (s - session) / MIN ? levelNormal({ minutes: before, topSizes: null }).volumePerMin : null;
       expect(got.get(s), new Date(s).toISOString()).toBe(want);
       expect(sessionVolumeNormal(m, s)).toBe(want);
     }

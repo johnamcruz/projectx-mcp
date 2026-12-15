@@ -321,16 +321,20 @@ function levelFlow(): Vector {
 
 /**
  * The stacked runs' volume and its comparison with the session's normal volume per minute (the order flow book's rule:
- * the ratio and the volume together). Six minutes of 100 contracts each from the 17:00 CT session start (the baseline,
- * median 100), then one minute each: a 10:1 on 10 contracts, a 3:1 two-level run on 300 a level, a 3:1 sell run on
+ * the ratio and the volume together). Six minutes of 80 to 130 contracts from the 17:00 CT session start (the baseline; an even
+ * count takes the mean of the two middle values) after a heavy minute of the previous session (never counted), then one minute each: a 10:1 on 10 contracts, a 3:1 two-level run on 300 a level, a 3:1 sell run on
  * 120, a minute with no run, and a minute with a sideless print (incomplete: every value null).
  */
 function stackedRuns(): Vector {
   const sc = new Scenario(S - 2 * M);
   sc.call("get_order_flow", { contractId: NQ, minutes: 1 });
+  // 16:59 CT, the previous session: 5000 contracts that no baseline of the new session may count.
+  sc.pump(S - M + 6_000);
+  sc.trades([[S - M + 5_000, 100, 3000, 0], [S - M + 5_000, 99.75, 2000, 1]]);
   sc.pump(S + 10_000);
   const minute: Array<Array<[number, number, number | null]>> = [
-    ...Array.from({ length: 6 }, (): Array<[number, number, number | null]> => [[100, 60, 0], [99.75, 40, 1]]),
+    // S to S+5m: 80, 90, 100, 110, 120, 130 contracts (60 % bought at 100, 40 % sold at 99.75: no run).
+    ...Array.from({ length: 6 }, (_, k): Array<[number, number, number | null]> => [[100, 0.6 * (80 + 10 * k), 0], [99.75, 0.4 * (80 + 10 * k), 1]]),
     // S+6m: a 10:1 at 100.25 on 10 contracts (1 sold at 100).
     [[100, 1, 1], [100.25, 10, 0]],
     // S+7m: a 3:1 at 100.25 and 100.5 on 300 contracts each (100 sold one tick below each).

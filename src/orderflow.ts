@@ -1017,36 +1017,43 @@ function longestRun(flagged: Array<{ idx: number; price: number }>): { length: n
 /**
  * The session's normal volume per minute before a bar: get_level_flow's `normal.volumePerMin` (levelflow.ts#levelNormal:
  * the median volume of the complete minutes with trades, null under LEVEL_FLOW.normalMinMinutes of them) over the
- * minutes of the bar's trading day (from its 17:00 CT start) before the bar's first minute.
+ * minutes of the bar's trading day (from its 17:00 CT start) before the bar's first minute. Null unless every one of
+ * those minutes is present (complete or not: an incomplete minute is left out of the median, a missing one makes the
+ * session unknown), and null for a bar that starts before its last minute's session (it spans the 17:00 CT start).
  */
-export function sessionVolumeNormal(byMinute: ReadonlyMap<number, MinuteRecord>, start: number): number | null {
-  return sessionVolumeNormals(byMinute, [start]).get(start) ?? null;
+export function sessionVolumeNormal(byMinute: ReadonlyMap<number, MinuteRecord>, start: number, barMinutes = 1): number | null {
+  return sessionVolumeNormals(byMinute, [start], barMinutes).get(start) ?? null;
 }
 
 /**
- * sessionVolumeNormal for many bar starts in one pass: the starts in time order, each session's qualifying volumes kept
- * sorted as the minutes are walked, so the work is one walk of the minutes plus a sorted insert per qualifying minute
- * (not a walk and a sort per bar). The same values as levelNormal: the median of the same volumes (the mean of the two
- * middle ones for an even count), null under LEVEL_FLOW.normalMinMinutes of them. A start that is not finite gets null.
+ * sessionVolumeNormal for many bar starts of `barMinutes` in one pass: the starts in time order, each
+ * session's qualifying volumes kept sorted as the minutes are walked, so the work is one walk of the minutes plus a
+ * sorted insert per qualifying minute (not a walk and a sort per bar). The same values as levelNormal: the median of the
+ * same volumes (the mean of the two middle ones for an even count). A start that is not finite gets null.
  */
-export function sessionVolumeNormals(byMinute: ReadonlyMap<number, MinuteRecord>, starts: readonly number[]): Map<number, number | null> {
+export function sessionVolumeNormals(byMinute: ReadonlyMap<number, MinuteRecord>, starts: readonly number[], barMinutes = 1): Map<number, number | null> {
   const out = new Map<number, number | null>();
   const sorted: number[] = [];
   let session = NaN;
   let cursor = NaN;
-  for (const start of [...new Set(starts)].sort((a, b) => a - b)) {
-    if (!Number.isFinite(start)) {
+  let covered = false;
+  for (const start of new Set(starts)) if (!Number.isFinite(start)) out.set(start, null);
+  for (const start of [...new Set(starts)].filter(Number.isFinite).sort((a, b) => a - b)) {
+    const s = tradingDayStart(new Date(start + (barMinutes - 1) * MINUTE_MS)).getTime();
+    if (s > start) {
+      // The bar spans its last minute's session start: no minute of that session comes before it.
       out.set(start, null);
       continue;
     }
-    const s = tradingDayStart(new Date(start)).getTime();
     if (s !== session) {
       session = s;
       cursor = s;
+      covered = true;
       sorted.length = 0;
     }
     for (; cursor < start; cursor += MINUTE_MS) {
       const r = byMinute.get(cursor);
+      if (!r) covered = false;
       if (!r?.complete || !(r.volume > 0)) continue;
       let lo = 0;
       let hi = sorted.length;
@@ -1058,7 +1065,7 @@ export function sessionVolumeNormals(byMinute: ReadonlyMap<number, MinuteRecord>
       sorted.splice(lo, 0, r.volume);
     }
     const n = sorted.length;
-    out.set(start, n < LEVEL_FLOW.normalMinMinutes ? null : n % 2 ? sorted[n >> 1] : (sorted[(n >> 1) - 1] + sorted[n >> 1]) / 2);
+    out.set(start, !covered || n < LEVEL_FLOW.normalMinMinutes ? null : n % 2 ? sorted[n >> 1] : (sorted[(n >> 1) - 1] + sorted[n >> 1]) / 2);
   }
   return out;
 }

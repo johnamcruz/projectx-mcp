@@ -159,7 +159,7 @@ export function barFields(largePrint: number): Record<string, BarFieldEntry> {
   const runVolume = (s: "buy" | "sell", what: string) =>
     `Contracts ${what} across the price levels of this bar's stacked${Side(s)} run: the run's absolute size. 0 when there is no run. Null when stacked${Side(s)} is null.`;
   const runVsNormal = (s: "buy" | "sell") =>
-    `stacked${Side(s)}Volume per bar minute over the session's median volume per minute before this bar (all prices; 2 decimals): 1 = the run alone traded a normal minute's volume. Null when either is unknown (under 5 minutes).`;
+    `stacked${Side(s)}Volume per bar minute over the median volume per minute of this session before the bar (2 decimals): 1 = a normal minute's volume. Null unless the session is fully known since 17:00 CT, 5+ minutes, and recent.`;
   return {
     "flow.delta": {
       meaning: "Buyer-initiated minus seller-initiated traded volume in this bar, in contracts: positive = buyers were the aggressors, negative = sellers. Null when the bar is not complete.",

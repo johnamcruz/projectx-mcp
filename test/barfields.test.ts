@@ -44,9 +44,9 @@ const designed = (n: number | string) => ({
   "flow.stackedBuy": { meaning: "Longest run of consecutive price levels in this bar where buy aggression is at least 3x the sell aggression one tick below (buyers pressing); 0 = none. Prices in stackedBuyLow/High. Null when unavailable." },
   "flow.stackedSell": { meaning: "Longest run of consecutive price levels in this bar where sell aggression is at least 3x the buy aggression one tick above (sellers pressing); 0 = none. Prices in stackedSellLow/High. Null when unavailable." },
   "flow.stackedBuyVolume": { meaning: "Contracts bought by aggressive buyers (lifting the offer) across the price levels of this bar's stackedBuy run: the run's absolute size. 0 when there is no run. Null when stackedBuy is null." },
-  "flow.stackedBuyVsNormal": { meaning: "stackedBuyVolume per bar minute over the session's median volume per minute before this bar (all prices; 2 decimals): 1 = the run alone traded a normal minute's volume. Null when either is unknown (under 5 minutes)." },
+  "flow.stackedBuyVsNormal": { meaning: "stackedBuyVolume per bar minute over the median volume per minute of this session before the bar (2 decimals): 1 = a normal minute's volume. Null unless the session is fully known since 17:00 CT, 5+ minutes, and recent." },
   "flow.stackedSellVolume": { meaning: "Contracts sold by aggressive sellers (hitting the bid) across the price levels of this bar's stackedSell run: the run's absolute size. 0 when there is no run. Null when stackedSell is null." },
-  "flow.stackedSellVsNormal": { meaning: "stackedSellVolume per bar minute over the session's median volume per minute before this bar (all prices; 2 decimals): 1 = the run alone traded a normal minute's volume. Null when either is unknown (under 5 minutes)." },
+  "flow.stackedSellVsNormal": { meaning: "stackedSellVolume per bar minute over the median volume per minute of this session before the bar (2 decimals): 1 = a normal minute's volume. Null unless the session is fully known since 17:00 CT, 5+ minutes, and recent." },
 });
 
 const config = (env: Record<string, string> = {}) => loadConfig({ PROJECTX_USERNAME: "u", PROJECTX_API_KEY: "k", ...env });
@@ -57,7 +57,7 @@ describe("barFields", () => {
     expect(barFields(10)).toEqual(designed(10));
     expect(publicConfig(config()).barFields).toEqual(designed(10));
     // The lengths the review measured with the threshold at 10.
-    expect(Object.values(barFields(10)).map((e) => e.meaning.length)).toEqual([173, 237, 232, 204, 206, 182, 247, 236, 150, 151, 134, 190, 215, 189, 216]);
+    expect(Object.values(barFields(10)).map((e) => e.meaning.length)).toEqual([173, 237, 232, 204, 206, 182, 247, 236, 150, 151, 134, 190, 219, 189, 220]);
   });
 
   it("are in the order the harness prints them, most important first", async () => {
