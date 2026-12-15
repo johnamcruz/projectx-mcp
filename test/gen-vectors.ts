@@ -319,12 +319,55 @@ function levelFlow(): Vector {
   );
 }
 
+/**
+ * The stacked runs' volume and its comparison with the session's normal volume per minute (the order flow book's rule:
+ * the ratio and the volume together). Six minutes of 100 contracts each from the 17:00 CT session start (the baseline,
+ * median 100), then one minute each: a 10:1 on 10 contracts, a 3:1 two-level run on 300 a level, a 3:1 sell run on
+ * 120, a minute with no run, and a minute with a sideless print (incomplete: every value null).
+ */
+function stackedRuns(): Vector {
+  const sc = new Scenario(S - 2 * M);
+  sc.call("get_order_flow", { contractId: NQ, minutes: 1 });
+  sc.pump(S + 10_000);
+  const minute: Array<Array<[number, number, number | null]>> = [
+    ...Array.from({ length: 6 }, (): Array<[number, number, number | null]> => [[100, 60, 0], [99.75, 40, 1]]),
+    // S+6m: a 10:1 at 100.25 on 10 contracts (1 sold at 100).
+    [[100, 1, 1], [100.25, 10, 0]],
+    // S+7m: a 3:1 at 100.25 and 100.5 on 300 contracts each (100 sold one tick below each).
+    [[100, 100, 1], [100.25, 100, 1], [100.25, 300, 0], [100.5, 300, 0]],
+    // S+8m: a 3:1 sell run at 100.5 on 120 contracts (40 bought one tick above).
+    [[100.5, 120, 1], [100.75, 40, 0]],
+    // S+9m: two-sided at one price: no run.
+    [[100, 50, 0], [100, 50, 1]],
+    // S+10m: a sideless print: the minute is incomplete.
+    [[100, 5, 0], [100, 2, null]],
+  ];
+  minute.forEach((items, m) => {
+    const t = S + m * M + 5_000;
+    sc.pump(t + 1_000);
+    sc.trades(items.map(([price, size, type]): [number, number, number, number | null] => [t, price, size, type]));
+  });
+  sc.pump(S + 11 * M + 12_000);
+  sc.call("get_footprint", { contractId: NQ, barMinutes: 1, bars: 6, imbalanceRatio: 3 });
+  // 1-minute bars: S+2m (under 5 baseline minutes: no ratio), then each case.
+  sc.restBars([S + 2 * M, S + 6 * M, S + 7 * M, S + 8 * M, S + 9 * M, S + 10 * M]);
+  sc.call("get_bars", { contractId: NQ, unit: "minute", unitNumber: 1, limit: 6, includeOrderFlow: true, flowWindows: [] });
+  // A 5-minute MNQ bar from S+5m (NQ's flow): the runs over the bar's whole footprint, per minute of the bar against the normal before S+5m.
+  sc.restBars([S + 5 * M]);
+  sc.call("get_bars", { contractId: MNQ, unit: "minute", unitNumber: 5, limit: 1, includeOrderFlow: true, flowWindows: [] });
+  return vector(
+    "stacked-runs",
+    "get_bars flow stackedBuyVolume/stackedSellVolume (the aggressive side's contracts across the run's levels) and stackedBuyVsNormal/stackedSellVsNormal (that volume per bar minute over the session's median volume per minute before the bar, get_level_flow's volumePerMin): a 10:1 on 10 contracts, a 3:1 on 300 a level, a sell run, no run (0), a bar before 5 baseline minutes (ratio null), an incomplete bar (all null), and a 5-minute bar.",
+    sc,
+  );
+}
+
 async function main() {
   const dir = join(dirname(fileURLToPath(import.meta.url)), "..", "vectors");
   mkdirSync(dir, { recursive: true });
   // `npx tsx test/gen-vectors.ts level-flow` writes only the named vectors (the others must stay byte-identical).
   const only = process.argv.slice(2);
-  for (const v of [tradeFields(), bookFields(), completeness(), barsAndSession(), rthReads(), levelFlow()].filter((x) => !only.length || only.includes(x.name))) {
+  for (const v of [tradeFields(), bookFields(), completeness(), barsAndSession(), rthReads(), levelFlow(), stackedRuns()].filter((x) => !only.length || only.includes(x.name))) {
     const results = await runVector(v);
     let i = 0;
     for (const s of v.steps) if ("call" in s) s.expect = results[i++];

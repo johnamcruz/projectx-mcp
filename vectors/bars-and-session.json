@@ -6284,6 +6284,10 @@
        "stackedSell": null,
        "stackedSellLow": null,
        "stackedSellHigh": null,
+       "stackedBuyVolume": null,
+       "stackedBuyVsNormal": null,
+       "stackedSellVolume": null,
+       "stackedSellVsNormal": null,
        "windows": {
         "2": {
          "ofiTrade": null,
@@ -6325,6 +6329,10 @@
        "stackedSell": 1,
        "stackedSellLow": 99.75,
        "stackedSellHigh": 99.75,
+       "stackedBuyVolume": 9,
+       "stackedBuyVsNormal": null,
+       "stackedSellVolume": 18,
+       "stackedSellVsNormal": null,
        "windows": {
         "2": {
          "ofiTrade": null,
@@ -6366,6 +6374,10 @@
        "stackedSell": 0,
        "stackedSellLow": null,
        "stackedSellHigh": null,
+       "stackedBuyVolume": 11,
+       "stackedBuyVsNormal": 0.37,
+       "stackedSellVolume": 0,
+       "stackedSellVsNormal": 0,
        "windows": {
         "2": {
          "ofiTrade": 0.12,
@@ -6462,6 +6474,10 @@
        "stackedSell": 0,
        "stackedSellLow": null,
        "stackedSellHigh": null,
+       "stackedBuyVolume": 0,
+       "stackedBuyVsNormal": 0,
+       "stackedSellVolume": 0,
+       "stackedSellVsNormal": 0,
        "windows": {
         "1": {
          "ofiTrade": 1,
@@ -6503,6 +6519,10 @@
        "stackedSell": 0,
        "stackedSellLow": null,
        "stackedSellHigh": null,
+       "stackedBuyVolume": 0,
+       "stackedBuyVsNormal": 0,
+       "stackedSellVolume": 0,
+       "stackedSellVsNormal": 0,
        "windows": {
         "1": {
          "ofiTrade": null,
@@ -12449,6 +12469,10 @@
        "stackedSell": null,
        "stackedSellLow": null,
        "stackedSellHigh": null,
+       "stackedBuyVolume": null,
+       "stackedBuyVsNormal": null,
+       "stackedSellVolume": null,
+       "stackedSellVsNormal": null,
        "windows": {
         "1": {
          "ofiTrade": null,
@@ -12490,6 +12514,10 @@
        "stackedSell": 0,
        "stackedSellLow": null,
        "stackedSellHigh": null,
+       "stackedBuyVolume": 20,
+       "stackedBuyVsNormal": null,
+       "stackedSellVolume": 0,
+       "stackedSellVsNormal": null,
        "windows": {
         "1": {
          "ofiTrade": 0.12,

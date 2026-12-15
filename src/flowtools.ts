@@ -16,6 +16,7 @@ import {
   FOOTPRINT_IMBALANCE_RATIO,
   barReads,
   rthCumulativeDeltas,
+  sessionVolumeNormals,
   rthWindow,
   type BarReads,
   MINUTE_MS,
@@ -166,6 +167,8 @@ async function withFlow<B extends { t: string }>(
   const notes: string[] = [];
   const sessionRead = { rows: 0, truncated: false, error: null as string | null };
   let all: ReadonlyMap<number, MinuteRecord> = byMinute;
+  // The session minutes before each bar are known only when the session read succeeded in full (the stacked runs' VsNormal).
+  let sessionKnown = false;
   let cvd = new Map<number, number | null>();
   let rthCvd = new Map<number, number | null>();
   const sessions: Array<{ start: number; open: number; close: number }> = [];
@@ -177,6 +180,7 @@ async function withFlow<B extends { t: string }>(
     try {
       const rows = await sessionMinutes(d, flow, source, sessionFrom, csvTo, sessionRead);
       all = mergeRecords([...byMinute.values()], rows);
+      sessionKnown = !sessionRead.error && !sessionRead.truncated;
     } catch (e) {
       notes.push("cvd and rthCvd are null: reading the session minutes failed.");
       d.warn(`order flow: reading the session minutes for ${source} failed: ${e instanceof Error ? e.message : String(e)}`);
@@ -198,11 +202,13 @@ async function withFlow<B extends { t: string }>(
     for (const x of sessions) if (x.start <= last) found = x;
     return found;
   };
+  // The session's normal volume per minute before each in-reach bar (the stacked runs' VsNormal), one pass for all of them.
+  const normals = sessionKnown ? sessionVolumeNormals(all, reach) : new Map<number, number | null>();
   const out = bars.map((b) => {
     // A time that does not parse (NaN) finds no minutes: empty flow and null windows.
     const start = Date.parse(b.t);
     const f = spanFlow(start);
-    const reads = f.complete ? barReads(all, start, minutes, f.vwap, tick, cvd, rthCvd, inReach(start) ? sessionOf(lastOf(start)) : null) : { ...EMPTY_BAR_READS };
+    const reads = f.complete ? barReads(all, start, minutes, f.vwap, tick, cvd, rthCvd, inReach(start) ? sessionOf(lastOf(start)) : null, normals.get(start) ?? null) : { ...EMPTY_BAR_READS };
     return { ...b, flow: { ...f, ...reads, windows: Object.fromEntries(windows.map((n) => [String(n), flowWindow(spanFlow, start, span, n)])) } };
   });
   const recordedOut =

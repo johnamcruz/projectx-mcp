@@ -155,6 +155,11 @@ export interface BarFieldEntry {
 export function barFields(largePrint: number): Record<string, BarFieldEntry> {
   const large = (side: "buyer" | "seller") =>
     `Share (0 to 1) of the bar's traded volume in ${side}-initiated prints of at least ${largePrint} contracts each. Null when the bar is not complete or had no trades.`;
+  const Side = (s: "buy" | "sell") => (s === "buy" ? "Buy" : "Sell");
+  const runVolume = (s: "buy" | "sell", what: string) =>
+    `Contracts ${what} across the price levels of this bar's stacked${Side(s)} run: the run's absolute size. 0 when there is no run. Null when stacked${Side(s)} is null.`;
+  const runVsNormal = (s: "buy" | "sell") =>
+    `stacked${Side(s)}Volume per bar minute over the session's median volume per minute before this bar (all prices; 2 decimals): 1 = the run alone traded a normal minute's volume. Null when either is unknown (under 5 minutes).`;
   return {
     "flow.delta": {
       meaning: "Buyer-initiated minus seller-initiated traded volume in this bar, in contracts: positive = buyers were the aggressors, negative = sellers. Null when the bar is not complete.",
@@ -188,6 +193,10 @@ export function barFields(largePrint: number): Record<string, BarFieldEntry> {
     "flow.complete": {
       meaning: "True when every minute of the bar is complete in this server's data; when false, the bar's other flow values are null and say nothing.",
     },
+    "flow.stackedBuyVolume": { meaning: runVolume("buy", "bought by aggressive buyers (lifting the offer)") },
+    "flow.stackedBuyVsNormal": { meaning: runVsNormal("buy") },
+    "flow.stackedSellVolume": { meaning: runVolume("sell", "sold by aggressive sellers (hitting the bid)") },
+    "flow.stackedSellVsNormal": { meaning: runVsNormal("sell") },
   };
 }
 
