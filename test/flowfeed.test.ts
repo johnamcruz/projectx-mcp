@@ -692,6 +692,52 @@ describe("FlowFeed liveness (silence, clock jumps, drops)", () => {
     expect(c.feed.records(C, S + MINUTE_MS, S + MINUTE_MS)[0]).toMatchObject({ sidelessVolume: 3, auctionVolume: 0, complete: false });
   });
 
+  it("a silence that ended before 17:00 CT hid nothing after it; a skipped item counts in exchange time (a clock behind)", async () => {
+    const S = Date.UTC(2026, 9, 12, 22, 0);
+    const sideless = (t: number, volume = 19) => ({ symbolId: "F.US.MNQ", price: 100, timestamp: iso(t), volume, quoted: true });
+    // Pre-open messages every 15 s, the last 1 s before 17:00 CT: the silences end before it; the opening print stands.
+    const a = make();
+    a.clock.t = S - 60_000;
+    await a.feed.ensure(C);
+    for (let t = S - 46_000; t <= S - 1_000; t += 15_000) {
+      for (let k = a.clock.t + 5_000; k < t; k += 5_000) {
+        a.clock.t = k;
+        await a.feed.tick();
+      }
+      a.clock.t = t;
+      a.hub.quote(C, { lastPrice: 100, volume: 1000 });
+      await a.feed.tick();
+    }
+    expect(a.feed.coverage(C).silences.length).toBeGreaterThan(0);
+    a.clock.t = S + 100;
+    a.hub.trade(C, [sideless(S + 70)]);
+    await a.pump(S + MINUTE_MS + 12_000);
+    expect(a.feed.records(C, S, S)[0]).toMatchObject({ auctionVolume: 19, sidelessVolume: 0, complete: true });
+    // A silence that ends after 17:00 CT: the opening print can't be shown to be the first.
+    const b = make();
+    b.clock.t = S - 60_000;
+    await b.feed.ensure(C);
+    await b.pump(S - 9_000);
+    for (let k = S - 4_000; k <= S + 1_000; k += 5_000) {
+      b.clock.t = k;
+      await b.feed.tick();
+    }
+    b.clock.t = S + 2_000;
+    b.hub.trade(C, [sideless(S + 70)]);
+    expect(b.feed.prints(C, { limit: 1 })[0].auction ?? false).toBe(false);
+    // This machine's clock 3 s behind: a malformed item stamped S + 70 ms arrives at S - 2.93 s here; a sideless print
+    // stamped S + 64 s (arriving 3 s early here) is not the first print of the day.
+    const c = make();
+    c.clock.t = S - 60_000;
+    await c.feed.ensure(C);
+    await c.pump(S - 3_000);
+    c.clock.t = S - 2_930;
+    c.hub.trade(C, [{ symbolId: "F.US.MNQ", price: 100, timestamp: iso(S + 70), volume: 0 }]);
+    await c.pump(S + 61_000);
+    c.hub.trade(C, [sideless(S + 64_000, 3)]);
+    expect(c.feed.prints(C, { limit: 1 })[0].auction ?? false).toBe(false);
+  });
+
   it("a minute with the opening print is complete only when every minute since 17:00 CT is (a trade-feed mismatch before it)", async () => {
     const S = Date.UTC(2026, 9, 12, 22, 0);
     const { feed, pump, hub, clock } = make();

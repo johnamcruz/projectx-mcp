@@ -428,12 +428,42 @@ function openingAuctionLate(): Vector {
   );
 }
 
+/**
+ * What keeps a sideless first print from counting as the opening print, one trading-day open each: a flagged first
+ * print (the day has none: a sideless print at its time is a gap), a silence over 10 s that ends after 17:00 CT, and a
+ * trade item skipped as malformed before the first print. Each minute with the sideless print is incomplete.
+ */
+function openingAuctionGuard(kind: "flagged" | "silence" | "skipped"): Vector {
+  const sc = new Scenario(S - 2 * M);
+  sc.call("get_order_flow", { contractId: NQ, minutes: 1 });
+  if (kind === "silence") {
+    sc.pump(S - 20_000);
+    sc.pump(S + 5_000, 5_000, false); // maintenance passes only: no hub message from S - 20 s to S + 5 s
+    sc.pump(S + 9_000);
+  } else sc.pump(S + 1_000);
+  if (kind === "flagged") sc.trades([[S + 70, 100, 19, 0], [S + 70, 100, 2, null], [S + 500, 100.25, 3, 0]]);
+  else {
+    if (kind === "skipped") sc.trades([[S + 60, 100, 0, null]], { countVolume: false });
+    sc.trades([[S + 70, 100, 19, null], [S + 500, 100.25, 3, 0]]);
+  }
+  sc.pump(S + M + 6_000);
+  sc.trades([[S + M + 5_000, 100, 4, 0]]);
+  sc.pump(S + 2 * M + 12_000);
+  sc.call("get_order_flow", { contractId: NQ, minutes: 3 });
+  const what = {
+    flagged: "A flagged first print keeps its side and the day has no opening auction print: a sideless print at its exchange time is a gap (the minute incomplete).",
+    silence: "No hub message from 20 s before 17:00 CT to 5 s after it (a silence over 10 s ending after the start): the first print, sideless, is not shown to be the first (the minute incomplete).",
+    skipped: "A trade item skipped as malformed (volume 0) before the first print: the first print, sideless, is not shown to be the first (the minute incomplete).",
+  }[kind];
+  return vector(`opening-auction-${kind}`, what, sc);
+}
+
 async function main() {
   const dir = join(dirname(fileURLToPath(import.meta.url)), "..", "vectors");
   mkdirSync(dir, { recursive: true });
   // `npx tsx test/gen-vectors.ts level-flow` writes only the named vectors (the others must stay byte-identical).
   const only = process.argv.slice(2);
-  for (const v of [tradeFields(), bookFields(), completeness(), barsAndSession(), rthReads(), levelFlow(), stackedRuns(), openingAuction(), openingAuctionLate()].filter((x) => !only.length || only.includes(x.name))) {
+  for (const v of [tradeFields(), bookFields(), completeness(), barsAndSession(), rthReads(), levelFlow(), stackedRuns(), openingAuction(), openingAuctionLate(), openingAuctionGuard("flagged"), openingAuctionGuard("silence"), openingAuctionGuard("skipped")].filter((x) => !only.length || only.includes(x.name))) {
     const results = await runVector(v);
     let i = 0;
     for (const s of v.steps) if ("call" in s) s.expect = results[i++];

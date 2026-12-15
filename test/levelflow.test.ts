@@ -186,6 +186,33 @@ describe("the feed's completeness", () => {
     expect(f.flow.levelFlow(NQ, w).reasons.join()).toMatch(/no known aggressor side/);
   });
 
+  it("the opening print stands in get_level_flow only when every minute since 17:00 CT is complete (a trade-feed mismatch)", async () => {
+    const S = Date.UTC(2026, 9, 12, 22, 0);
+    const f = await feed(S - 60_000);
+    f.at(S - 50_000);
+    f.depth([[DOM_TYPE.Bid, 100, 5], [DOM_TYPE.Ask, 100.25, 6]]);
+    for (let t = S - 48_000; t <= S + 20_000; t += 4_000) {
+      f.at(t);
+      f.hub.quote(NQ, { lastPrice: 100, volume: 1000 });
+      await f.flow.tick();
+    }
+    // The quote feed shows 250 contracts traded that the trade feed never delivered: minute S is a mismatch.
+    for (let t = S + 24_000; t <= S + 124_000; t += 4_000) {
+      f.at(t);
+      f.hub.quote(NQ, { lastPrice: 100, volume: 1250 });
+      await f.flow.tick();
+    }
+    f.at(S + 124_500);
+    f.trade(100, 5, null);
+    for (let t = S + 128_000; t <= S + 152_000; t += 4_000) {
+      f.at(t);
+      f.hub.quote(NQ, { lastPrice: 100, volume: 1255 });
+      await f.flow.tick();
+    }
+    const r = f.flow.levelFlow(NQ, { ...args, since: S + 100_000, asOf: S + 150_000 });
+    expect([r.complete, r.reasons.join()]).toEqual([false, "a print in a band had no known aggressor side"]);
+  });
+
   it("a window ending before now rebuilds the book at asOf by undoing later changes; a reset after asOf leaves it unknown", async () => {
     const f = await feed();
     f.at(T - 60_000);
