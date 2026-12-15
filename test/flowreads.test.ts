@@ -326,6 +326,16 @@ describe("sessionVolumeNormal (get_level_flow's normal, before the bar)", () => 
     expect(sessionVolumeNormal(map(six.map((r) => ({ ...r, t: r.t + 60 * MIN }))), S + 66 * MIN)).toEqual({ volumePerMin: 7, minutes: 6 });
   });
 
+  it("leaves the opening auction print out, as levelNormal does (live and recorded CSV minutes agree)", () => {
+    // S: 2 sided + 400 in the opening auction print; read from the recorder's CSV it has volume bv + sv = 2.
+    const live = map([{ ...vol(S, 2), volume: 402, auctionVolume: 400 }, ...six.slice(1)]);
+    const csv = map([vol(S, 2), ...six.slice(1)]);
+    expect(sessionVolumeNormal(live, S + 5 * MIN)).toEqual({ volumePerMin: 6, minutes: 5 });
+    expect(sessionVolumeNormal(csv, S + 5 * MIN)).toEqual(sessionVolumeNormal(live, S + 5 * MIN));
+    // The auction print alone is no trading: the minute is left out.
+    expect(sessionVolumeNormal(map([{ ...vol(S, 0), volume: 400, auctionVolume: 400 }, ...six.slice(1)]), S + 5 * MIN)).toEqual({ volumePerMin: null, minutes: 4 });
+  });
+
   it("is null for a bar that spans the 17:00 CT session start (its last minute's session has nothing before it)", () => {
     const m = map([...Array.from({ length: 30 }, (_, k) => vol(S - 30 * MIN + k * MIN, 10)), ...Array.from({ length: 30 }, (_, k) => vol(S + k * MIN, 10))]);
     // A 30-minute bar from 16:45 CT: its last minute is in the new session.

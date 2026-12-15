@@ -43,7 +43,8 @@ const DATA_STARTS =
 const COMPLETE =
   "complete=true means: the trade subscription was confirmed before the minute started and stayed connected through its end; the minute settled (a trade after its end + 2 s, or 10-20 s passed); " +
   "hub messages kept arriving with no silence over 10 s; the quote feed's volume and last price agree with the prints (a quiet minute needs flat quote volume); " +
-  "and every print had a usable timestamp and a known side. Use a bar only when all its minutes are complete.";
+  "and every print had a usable timestamp and a known side, except the trading day's opening auction print (its first print at or after 17:00 CT, matched in the auction: no side, volume only). " +
+  "Use a bar only when all its minutes are complete.";
 const LIVE_ONLY = "Live only: from this server's own subscription, never from recorded files.";
 
 const contractId = z.string().min(1).describe('Contract ID, e.g. "CON.F.US.MNQ.Z25". Get it from search_contracts.');

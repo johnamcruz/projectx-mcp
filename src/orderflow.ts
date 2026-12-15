@@ -403,8 +403,9 @@ export interface SessionOpen {
   /** The trading-day start (17:00 America/Chicago, `tradingDayStart`), ms. */
   session: number;
   /**
-   * Exchange time of the trading day's first print; null when the feed can't know it: its trade feed was not live
-   * from the trading-day start on, or that print's timestamp was unusable.
+   * Exchange time of the trading day's first print; null when it is not an opening auction print or the feed can't
+   * know it is the first: the first print had a side or an unusable timestamp, or the feed was not live from the
+   * trading-day start on.
    */
   t: number | null;
 }
@@ -412,18 +413,19 @@ export interface SessionOpen {
 /**
  * Whether `p` is an opening auction print, and the feed's open state after it. The CME opens every trading day with
  * an auction: the opening print is matched in the auction (the uncross), not by an aggressor, so it is neither a
- * buy nor a sell. An opening auction print is a print with no side (no flag) whose exchange time is that of the
- * trading day's first print (the first print received at or after 17:00 CT), seen by a feed whose trade feed was live
- * from the trading-day start on (`liveFrom(session)`), with a usable timestamp. Prints at that same exchange time are
- * all of it. Any other sideless print is not. A print with a side keeps it: the rule never overrides a flag. A print
- * of an earlier trading day than the state's changes nothing.
+ * buy nor a sell. An opening auction print is a print with no side (no flag) and a usable timestamp whose exchange
+ * time is that of the trading day's first print (the first print received at or after 17:00 CT), when that first print
+ * had no side and a usable timestamp too and the feed can show it saw everything since the trading-day start
+ * (`liveFrom(session, first print)`). Prints at that same exchange time are all of it. Any other sideless print is
+ * not. A print with a side keeps it: the rule never overrides a flag, and a flagged first print means the day has no
+ * opening auction print. A print of an earlier trading day than the state's changes nothing (the 23 h shortcut maps
+ * it to the state's day, where its time is not the first print's).
  */
-export function openingAuction(open: SessionOpen | null, p: Print, liveFrom: (session: number) => boolean): { open: SessionOpen | null; auction: boolean } {
+export function openingAuction(open: SessionOpen | null, p: Print, liveFrom: (session: number, first: Print) => boolean): { open: SessionOpen | null; auction: boolean } {
   // The next trading day starts at least 23 h after this one (a DST change): no calendar lookup on every print.
   const same = open !== null && p.t < open.session + TRADING_DAY_MIN_MS;
   const session = same ? open.session : tradingDayStart(new Date(p.t)).getTime();
-  if (open && session < open.session) return { open, auction: false };
-  const o = open && open.session === session ? open : { session, t: !p.badTimestamp && liveFrom(session) ? p.t : null };
+  const o = open && open.session === session ? open : { session, t: p.side === null && !p.badTimestamp && liveFrom(session, p) ? p.t : null };
   return { open: o, auction: p.side === null && !p.badTimestamp && o.t !== null && p.t === o.t };
 }
 
@@ -1113,15 +1115,17 @@ export function sessionVolumeNormals(byMinute: ReadonlyMap<number, MinuteRecord>
     }
     for (; cursor < start; cursor += MINUTE_MS) {
       const r = byMinute.get(cursor);
-      if (!r?.complete || !(r.volume > 0)) continue;
+      // levelNormal's volume: the opening auction print left out (a recorded CSV minute has none to give).
+      const v = r ? r.volume - (r.auctionVolume ?? 0) : 0;
+      if (!r?.complete || !(v > 0)) continue;
       let lo = 0;
       let hi = sorted.length;
       while (lo < hi) {
         const mid = (lo + hi) >> 1;
-        if (sorted[mid] <= r.volume) lo = mid + 1;
+        if (sorted[mid] <= v) lo = mid + 1;
         else hi = mid;
       }
-      sorted.splice(lo, 0, r.volume);
+      sorted.splice(lo, 0, v);
     }
     const n = sorted.length;
     out.set(start, { volumePerMin: n < LEVEL_FLOW.normalMinMinutes ? null : n % 2 ? sorted[n >> 1] : (sorted[(n >> 1) - 1] + sorted[n >> 1]) / 2, minutes: n });

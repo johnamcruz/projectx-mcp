@@ -489,8 +489,8 @@ describe("opening auction prints", () => {
   });
 
   it("never overrides a flag, and never a later or an earlier trading day's sideless print", () => {
-    // The first print has a side: it keeps it, and a sideless print after it is not the opening print.
-    expect(run([pr(S + 70, "buy"), pr(S + 70, null), pr(S + 90, null)])).toEqual([false, true, false]);
+    // The first print has a side: it keeps it, and the day has no opening auction print (not even at its time).
+    expect(run([pr(S + 70, "buy"), pr(S + 70, null), pr(S + 90, null)])).toEqual([false, false, false]);
     expect(run([pr(S + 70, "sell"), pr(S + 90, null)])).toEqual([false, false]);
     // A late print of the previous trading day changes nothing.
     expect(run([pr(S + 70, null), pr(S - 10, null), pr(S + 70, null)])).toEqual([true, false, true]);
@@ -500,9 +500,9 @@ describe("opening auction prints", () => {
     expect(run([pr(S + 70, null), pr(S + 70, null)], (s) => s > S)).toEqual([false, false]);
     expect(run([pr(S + 70, null, { badTimestamp: true }), pr(S + 70, null)])).toEqual([false, false]);
     expect(run([pr(S + 70, null), pr(S + 70, null, { badTimestamp: true })])).toEqual([true, false]);
-    const seen: number[] = [];
-    run([pr(S + 70, null), pr(S + 80, null)], (s) => (seen.push(s), true));
-    expect(seen).toEqual([S]);
+    const seen: Array<[number, number]> = [];
+    run([pr(S + 70, null), pr(S + 80, null)], (s, first) => (seen.push([s, first.t]), true));
+    expect(seen).toEqual([[S, S + 70]]);
   });
 
   it("counts in volume, trades, vwap, high and low only; the minute stays complete; any other sideless print still makes it incomplete", () => {

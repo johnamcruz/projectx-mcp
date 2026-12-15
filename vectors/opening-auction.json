@@ -3569,7 +3569,7 @@
       2
      ],
      "recorded": "off (PROJECTX_FLOW_DIR not set)",
-     "note": "complete=true means: the trade subscription was confirmed before the minute started and stayed connected through its end; the minute settled (a trade after its end + 2 s, or 10-20 s passed); hub messages kept arriving with no silence over 10 s; the quote feed's volume and last price agree with the prints (a quiet minute needs flat quote volume); and every print had a usable timestamp and a known side. Use a bar only when all its minutes are complete. Data starts when this server subscribed to the contract (on the first order-flow call for it); nothing before that exists unless the flow recorder wrote it."
+     "note": "complete=true means: the trade subscription was confirmed before the minute started and stayed connected through its end; the minute settled (a trade after its end + 2 s, or 10-20 s passed); hub messages kept arriving with no silence over 10 s; the quote feed's volume and last price agree with the prints (a quiet minute needs flat quote volume); and every print had a usable timestamp and a known side, except the trading day's opening auction print (its first print at or after 17:00 CT, matched in the auction: no side, volume only). Use a bar only when all its minutes are complete. Data starts when this server subscribed to the contract (on the first order-flow call for it); nothing before that exists unless the flow recorder wrote it."
     }
    }
   },
@@ -3647,7 +3647,7 @@
      "largePrint": 10,
      "windows": [],
      "recorded": "off (PROJECTX_FLOW_DIR not set)",
-     "note": "complete=true means: the trade subscription was confirmed before the minute started and stayed connected through its end; the minute settled (a trade after its end + 2 s, or 10-20 s passed); hub messages kept arriving with no silence over 10 s; the quote feed's volume and last price agree with the prints (a quiet minute needs flat quote volume); and every print had a usable timestamp and a known side. Use a bar only when all its minutes are complete. Data starts when this server subscribed to the contract (on the first order-flow call for it); nothing before that exists unless the flow recorder wrote it."
+     "note": "complete=true means: the trade subscription was confirmed before the minute started and stayed connected through its end; the minute settled (a trade after its end + 2 s, or 10-20 s passed); hub messages kept arriving with no silence over 10 s; the quote feed's volume and last price agree with the prints (a quiet minute needs flat quote volume); and every print had a usable timestamp and a known side, except the trading day's opening auction print (its first print at or after 17:00 CT, matched in the auction: no side, volume only). Use a bar only when all its minutes are complete. Data starts when this server subscribed to the contract (on the first order-flow call for it); nothing before that exists unless the flow recorder wrote it."
     }
    }
   },

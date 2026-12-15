@@ -278,8 +278,15 @@ export class FlowFeed {
     const prev = t - MINUTE_MS;
     const continuous = cov.intervals.some((iv) => iv.from <= prev && (iv.to === null || iv.to >= t + MINUTE_MS));
     const carryIn = continuous ? quoteShortfall(st.buckets.get(prev) ?? newBucket(prev), carried(prev)) : 0;
-    const check = tradeFeedCheck(st.buckets.get(t) ?? newBucket(t), carried(t), carryIn);
-    return { covered: covered && check === "ok", check };
+    const b = st.buckets.get(t) ?? newBucket(t);
+    const check = tradeFeedCheck(b, carried(t), carryIn);
+    // A minute with an opening auction print is complete only when every minute since the trading-day start is: one the
+    // feed missed (a mismatch, a silence) may have held the day's real first print.
+    const chain = (): boolean => {
+      for (let m = tradingDayStart(new Date(t)).getTime(); m < t; m += MINUTE_MS) if (!(st.verdicts.get(m) ?? this.verdict(st, m, cov, now).covered)) return false;
+      return true;
+    };
+    return { covered: covered && check === "ok" && (b.auctionVolume === 0 || chain()), check };
   }
 
   private onTrade(id: string, data: unknown): void {
@@ -292,8 +299,18 @@ export class FlowFeed {
     st.badTimestamps += parsed.badTimestamps;
     st.skippedItems += parsed.skipped;
     const last = st.intervals[st.intervals.length - 1];
-    // The trade feed live from the trading-day start on: the current interval opened at or before it and is still up.
-    const liveFrom = (session: number) => !!last && last.to === null && last.from <= session;
+    // A trade item skipped as malformed before the trading day's first print was seen: that print may not be the first.
+    if (parsed.skipped > 0) {
+      const session = tradingDayStart(new Date(now)).getTime();
+      if (!st.open || st.open.session < session) st.open = { session, t: null };
+    }
+    /**
+     * The feed saw everything since the trading-day start (the opening auction rule): the current live interval is still
+     * up and opened FINALIZE_GRACE_MS before it, in exchange time (this machine's clock is at least `first.t - now` behind
+     * the exchange's when a print arrives before its own time), and no silence over 10 s touched it since.
+     */
+    const liveFrom = (session: number, first: Print) =>
+      !!last && last.to === null && last.from + Math.max(0, first.t - now) + FINALIZE_GRACE_MS <= session && !st.silences.some((g) => g.to > session - FINALIZE_GRACE_MS);
     for (const item of parsed.items) {
       // Before the current live interval (or inside a known drop): a replay on resubscribe, already counted or unknown.
       if (last && item.t < (last.to === null ? last.from : last.to)) {

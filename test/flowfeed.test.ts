@@ -646,6 +646,78 @@ describe("FlowFeed liveness (silence, clock jumps, drops)", () => {
     expect(feed.records(C, S, S)[0]).toMatchObject({ sidelessVolume: 19, auctionVolume: 0, complete: false });
   });
 
+  it("the opening print needs proof the feed saw everything since 17:00 CT: a clock behind the exchange's, a silence, a skipped item", async () => {
+    const S = Date.UTC(2026, 9, 12, 22, 0);
+    const sideless = (t: number, volume = 19) => ({ symbolId: "F.US.MNQ", price: 100, timestamp: iso(t), volume, quoted: true });
+    // This machine's clock 5 s behind: subscribed at S - 2 s here is S + 3 s at the exchange; the open may have been missed.
+    const a = make();
+    a.clock.t = S - 2_000;
+    await a.feed.ensure(C);
+    await a.pump(S + 60_000);
+    a.hub.trade(C, [sideless(S + 65_000)]);
+    await a.pump(S + 2 * MINUTE_MS + 12_000);
+    expect(a.feed.records(C, S + MINUTE_MS, S + MINUTE_MS)[0]).toMatchObject({ sidelessVolume: 19, auctionVolume: 0, complete: false });
+    // A silence over 10 s across 17:00 CT, the interval still open: prints in it may have been missed.
+    const b = make();
+    b.clock.t = S - 30_000;
+    await b.feed.ensure(C);
+    await b.pump(S - 20_000);
+    // No hub message until S + 92 s; maintenance passes keep running (no clock jump, no disconnect).
+    for (let t = S - 15_000; t <= S + 90_000; t += 5_000) {
+      b.clock.t = t;
+      await b.feed.tick();
+    }
+    expect(b.feed.coverage(C).liveSince).toBe(iso(S - 30_000));
+    b.clock.t = S + 92_000;
+    await b.pump(S + 124_000);
+    b.hub.trade(C, [sideless(S + 124_500, 5)]);
+    await b.pump(S + 3 * MINUTE_MS + 12_000);
+    expect(b.feed.records(C, S + 2 * MINUTE_MS, S + 2 * MINUTE_MS)[0]).toMatchObject({ sidelessVolume: 5, auctionVolume: 0, complete: false });
+    // Subscribed 1 s before 17:00 CT: within the 2 s a minute's subscription needs before it (FINALIZE_GRACE_MS).
+    const d = make();
+    d.clock.t = S - 1_000;
+    await d.feed.ensure(C);
+    await d.pump(S + 2_000);
+    d.hub.trade(C, [sideless(S + 70)]);
+    expect(d.feed.prints(C, { limit: 1 })[0].auction ?? false).toBe(false);
+    // A trade item skipped as malformed before the first print: that print may not be the first.
+    const c = make();
+    c.clock.t = S - 30_000;
+    await c.feed.ensure(C);
+    await c.pump(S + 2_000);
+    c.hub.trade(C, [{ symbolId: "F.US.MNQ", price: 100, timestamp: iso(S + 70), volume: 0 }]);
+    await c.pump(S + 64_000);
+    c.hub.trade(C, [sideless(S + 63_000, 3)]);
+    await c.pump(S + 2 * MINUTE_MS + 12_000);
+    expect(c.feed.records(C, S + MINUTE_MS, S + MINUTE_MS)[0]).toMatchObject({ sidelessVolume: 3, auctionVolume: 0, complete: false });
+  });
+
+  it("a minute with the opening print is complete only when every minute since 17:00 CT is (a trade-feed mismatch before it)", async () => {
+    const S = Date.UTC(2026, 9, 12, 22, 0);
+    const { feed, pump, hub, clock } = make();
+    clock.t = S - 30_000;
+    await feed.ensure(C);
+    await pump(S + 20_000);
+    // The quote feed shows 300 contracts traded that the trade feed never delivered: minute S is a mismatch.
+    hub.quote(C, { lastPrice: 100, volume: 1300 });
+    for (let t = S + 22_000; t <= S + 124_000; t += 2_000) {
+      clock.t = t;
+      hub.quote(C, { lastPrice: 100, volume: 1300 });
+      await feed.tick();
+    }
+    clock.t = S + 124_500;
+    hub.trade(C, [{ symbolId: "F.US.MNQ", price: 100, timestamp: iso(S + 124_500), volume: 5 }]);
+    for (let t = S + 126_000; t <= S + 3 * MINUTE_MS + 12_000; t += 2_000) {
+      clock.t = t;
+      hub.quote(C, { lastPrice: 100, volume: 1305 });
+      await feed.tick();
+    }
+    expect(feed.coverage(C).tradeFeedMismatch).toBeGreaterThan(0);
+    expect(feed.records(C, S, S)[0].complete).toBe(false);
+    // Classified as the opening print (the feed was live and never silent), yet its minute stays incomplete.
+    expect(feed.records(C, S + 2 * MINUTE_MS, S + 2 * MINUTE_MS)[0]).toMatchObject({ auctionVolume: 5, sidelessVolume: 0, complete: false });
+  });
+
   it("a print received while the trade feed is down is not the opening print", async () => {
     const S = Date.UTC(2026, 9, 12, 22, 0);
     const { feed, pump, hub, clock } = make();

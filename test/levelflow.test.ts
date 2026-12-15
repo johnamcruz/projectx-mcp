@@ -42,6 +42,13 @@ describe("levelflow: the pure values", () => {
     expect([four.minutes, four.volumePerMin, four.absDeltaPerMin, four.meanPrint, four.restingPerLevel]).toEqual([4, null, null, null, null]);
     const e = one({ prints: [pr(T + 1, 100, 1, "buy")], minutes: [m(1), m(2), m(3), m(4)] });
     expect([e.nearVolumeVsNormal, e.delta30sVsNormal, e.largestPrintVsNormal]).toEqual([null, null, null]);
+    // The opening auction print is left out of the baselines (a recorded CSV minute has no record of it): the same
+    // minute read live (volume 7, auction 5) or from the CSV (volume bv + sv = 2) gives the same normal; a minute of
+    // the auction print alone is no trading.
+    const live = levelNormal({ minutes: [m(1, { volume: 7, auctionVolume: 5, bv: 2, trades: 2 }), m(2), m(3), m(4), m(5), m(6, { volume: 5, auctionVolume: 5, bv: 0 })], topSizes: null });
+    const csv = levelNormal({ minutes: [m(1, { volume: 2, bv: 2, trades: 2 }), m(2), m(3), m(4), m(5)], topSizes: null });
+    expect([live.minutes, live.volumePerMin, live.meanPrint]).toEqual([5, 1, 1]);
+    expect([csv.minutes, csv.volumePerMin, csv.meanPrint]).toEqual([5, 1, 1]);
   });
 
   it("volume at and near the price by side, high and low, the largest print (the first of equal ones), outside the window ignored", () => {

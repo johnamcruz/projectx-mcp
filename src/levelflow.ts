@@ -60,6 +60,8 @@ export interface NormalMinute {
   sv: number;
   volume: number;
   trades: number;
+  /** Volume of the minute's opening auction prints: left out of the baselines (recorded CSV minutes have none to give). */
+  auctionVolume?: number;
   complete: boolean;
 }
 
@@ -112,15 +114,17 @@ const ratio = (value: number | null, base: number | null) => (value === null || 
 
 /** The session baselines (`normal` of the result). */
 export function levelNormal(input: Pick<LevelFlowInput, "minutes" | "topSizes">): LevelNormal {
-  const used = input.minutes.filter((m) => m.complete && m.volume > 0).sort((a, b) => a.t - b.t);
+  // The traded volume without the opening auction print (in a recorded CSV minute it is not there to count).
+  const vol = (m: NormalMinute) => m.volume - (m.auctionVolume ?? 0);
+  const used = input.minutes.filter((m) => m.complete && vol(m) > 0).sort((a, b) => a.t - b.t);
   const enough = used.length >= LEVEL_FLOW.normalMinMinutes;
   const trades = used.reduce((s, m) => s + m.trades, 0);
-  const volume = used.reduce((s, m) => s + m.volume, 0);
+  const volume = used.reduce((s, m) => s + vol(m), 0);
   return {
     basis: "session",
     from: used.length ? new Date(used[0].t).toISOString() : null,
     minutes: used.length,
-    volumePerMin: enough ? levelMedian(used.map((m) => m.volume)) : null,
+    volumePerMin: enough ? levelMedian(used.map(vol)) : null,
     absDeltaPerMin: enough ? levelMedian(used.map((m) => Math.abs(m.bv - m.sv))) : null,
     meanPrint: enough && trades > 0 ? Math.round((volume / trades) * 100) / 100 : null,
     restingPerLevel: input.topSizes && input.topSizes.length ? levelMedian(input.topSizes) : null,
