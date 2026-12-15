@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { loadConfig } from "../src/config.js";
 import { barsWithFlow, type FlowToolDeps } from "../src/flowtools.js";
+import { levelNormal } from "../src/levelflow.js";
 import {
   EMPTY_BAR_READS,
   FOOTPRINT_IMBALANCE_RATIO,
@@ -12,6 +13,8 @@ import {
   recordOf,
   rthCumulativeDeltas,
   rthWindow,
+  sessionVolumeNormal,
+  sessionVolumeNormals,
   type MinuteRecord,
 } from "../src/orderflow.js";
 
@@ -241,5 +244,184 @@ describe("get_bars wiring", () => {
     const [f] = await bars(all, [CDT.start + 5 * MIN], 2);
     expect(f).toMatchObject({ bv: 4, sv: 2, delta: 2, trades: 4, volume: 6, complete: true, cvd: 7, rthCvd: null, poc: 100 });
     expect(Object.keys(f)).toEqual(expect.arrayContaining(["bv", "sv", "delta", "trades", "volume", "vwap", "ofiTrade", "ofiQuote", "imbalance", "largeBuy", "largeSell", "complete", "windows", ...Object.keys(EMPTY_BAR_READS)]));
+  });
+});
+
+describe("stacked run volume and its comparison with the session's normal", () => {
+  const T = CDT.start + 10 * MIN;
+  const none = new Map<number, number | null>();
+  /** A baseline of `perMin` a minute over `minutes` minutes (null: no baseline). */
+  const base = (perMin: number | null, minutes = 6) => (perMin === null ? null : { volumePerMin: perMin, minutes });
+  const read = (prints: Array<[number, number, "buy" | "sell"]>, normal: number | null, tick: number | null = 0.25) =>
+    barReads(new Map([rec(T, prints)].map((r) => [r.t, r])), T, 1, 100, tick, none, none, null, base(normal));
+  // ask(P) >= 3 x bid(P - 1 tick) at 100.25, 100.5 and 100.75: 3 contracts bought at each.
+  const buyLadder: Array<[number, number, "buy" | "sell"]> = [
+    [100.0, 1, "sell"], [100.25, 1, "sell"], [100.5, 1, "sell"],
+    [100.25, 3, "buy"], [100.5, 3, "buy"], [100.75, 3, "buy"],
+  ];
+
+  it("sums the aggressive side's volume over the run's levels only", () => {
+    // 3 + 3 + 3 bought in the run; the sells at the run's prices are the passive side's and are not counted.
+    expect(read(buyLadder, null)).toMatchObject({ stackedBuy: 3, stackedBuyVolume: 9, stackedSell: 0, stackedSellVolume: 0 });
+    // bid(P) >= 3 x ask(P + 1 tick) at 102.0 and 102.25: 12 + 30 sold; the 40 sold at 101 is outside any run.
+    const sells: Array<[number, number, "buy" | "sell"]> = [[102.0, 12, "sell"], [102.25, 30, "sell"], [102.25, 4, "buy"], [102.5, 10, "buy"], [101, 40, "sell"]];
+    expect(read(sells, null)).toMatchObject({ stackedSell: 2, stackedSellLow: 102, stackedSellHigh: 102.25, stackedSellVolume: 42 });
+  });
+
+  it("counts only the chosen run when two runs tie on length", () => {
+    // Two runs of 2: 100.25-100.5 (3 + 3) and the higher 101.25-101.5 (30 + 30): the higher one is taken.
+    const two = (b: number, n: number): Array<[number, number, "buy" | "sell"]> => [
+      [b, 1, "sell"], [b + 0.25, 1, "sell"], [b + 0.25, n, "buy"], [b + 0.5, n, "buy"],
+    ];
+    expect(read([...two(100, 3), ...two(101, 30)], null)).toMatchObject({ stackedBuy: 2, stackedBuyLow: 101.25, stackedBuyVolume: 60 });
+  });
+
+  it("tells a 10:1 on 10 contracts from a 3:1 on 300 by volume and against the normal", () => {
+    expect(read([[100, 1, "sell"], [100.25, 10, "buy"]], 200)).toMatchObject({ stackedBuy: 1, stackedBuyVolume: 10, stackedBuyVsNormal: 0.05 });
+    const big: Array<[number, number, "buy" | "sell"]> = [[100, 100, "sell"], [100.25, 100, "sell"], [100.25, 300, "buy"], [100.5, 300, "buy"]];
+    expect(read(big, 200)).toMatchObject({ stackedBuy: 2, stackedBuyVolume: 600, stackedBuyVsNormal: 3 });
+  });
+
+  it("is 0 for no run; the ratio needs a baseline above 0; normalMinutes is the baseline's count", () => {
+    expect(read([[100, 4, "buy"], [100.25, 1, "sell"]], 10)).toMatchObject({ stackedBuyVolume: 0, stackedBuyVsNormal: 0, stackedSellVolume: 0, stackedSellVsNormal: 0, normalMinutes: 6 });
+    expect(read(buyLadder, null)).toMatchObject({ stackedBuyVolume: 9, stackedBuyVsNormal: null, stackedSellVsNormal: null, normalMinutes: null });
+    expect(read(buyLadder, 0)).toMatchObject({ stackedBuyVolume: 9, stackedBuyVsNormal: null });
+    // Under 5 minutes the baseline has a count but no value.
+    expect(barReads(new Map([[T, rec(T, buyLadder)]]), T, 1, 100, 0.25, none, none, null, { volumePerMin: null, minutes: 3 })).toMatchObject({ stackedBuyVsNormal: null, normalMinutes: 3 });
+    // 9 / 7 = 1.2857...: two decimals.
+    expect(read(buyLadder, 7)).toMatchObject({ stackedBuyVsNormal: 1.29 });
+  });
+
+  it("divides by the bar's minutes: the run's volume per minute against the normal volume per minute", () => {
+    const m = new Map([rec(T, [[100.0, 1, "sell"]]), rec(T + MIN, [[100.25, 3, "buy"]])].map((r) => [r.t, r]));
+    // 3 contracts over a 2-minute bar = 1.5 a minute; normal 2 a minute: 0.75.
+    expect(barReads(m, T, 2, 100, 0.25, none, none, null, base(2))).toMatchObject({ stackedBuy: 1, stackedBuyVolume: 3, stackedBuyVsNormal: 0.75 });
+  });
+
+  it("is null when the stacked fields are (no tick size, per-price data unavailable, the bar incomplete)", () => {
+    expect(read(buyLadder, 5, null)).toMatchObject({ stackedBuy: null, stackedBuyVolume: null, stackedBuyVsNormal: null, stackedSellVolume: null, stackedSellVsNormal: null, normalMinutes: 6 });
+    const bad = { ...rec(T, buyLadder), vap: [] as Array<[number, number, number]> };
+    expect(barReads(new Map([[T, bad]]), T, 1, 100, 0.25, none, none, null, base(5))).toMatchObject({ stackedBuyVolume: null, stackedBuyVsNormal: null });
+    expect(EMPTY_BAR_READS).toMatchObject({ stackedBuyVolume: null, stackedBuyVsNormal: null, stackedSellVolume: null, stackedSellVsNormal: null, normalMinutes: null });
+  });
+});
+
+describe("sessionVolumeNormal (get_level_flow's normal, before the bar)", () => {
+  const vol = (t: number, v: number, complete = true) => rec(t, [[100, v, "buy"]], complete);
+  const map = (rs: MinuteRecord[]) => new Map(rs.map((r) => [r.t, r]));
+  const S = CDT.start;
+  const six = [vol(S, 2), vol(S + MIN, 9), vol(S + 2 * MIN, 4), vol(S + 3 * MIN, 6), vol(S + 4 * MIN, 8), vol(S + 5 * MIN, 1000)];
+
+  it("is the median volume of the session's complete minutes with trades before the bar's start, and their count", () => {
+    // Before S + 5m: 2, 9, 4, 6, 8 -> median 6; the minute at S + 5m is not before the bar.
+    expect(sessionVolumeNormal(map(six), S + 5 * MIN)).toEqual({ volumePerMin: 6, minutes: 5 });
+    // An even count takes the mean of the two middle values: 2, 9, 4, 6, 8, 1000 -> (6 + 8) / 2.
+    expect(sessionVolumeNormal(map(six), S + 6 * MIN)).toEqual({ volumePerMin: 7, minutes: 6 });
+  });
+
+  it("leaves out missing minutes as levelNormal does, and says how many it used", () => {
+    // S + 2m missing: 2, 9, 6, 8, 1000 -> 8 over 5 minutes.
+    expect(sessionVolumeNormal(map(six.filter((r) => r.t !== S + 2 * MIN)), S + 6 * MIN)).toEqual({ volumePerMin: 8, minutes: 5 });
+    // A feed that started an hour into the session: its six minutes are the sample.
+    expect(sessionVolumeNormal(map(six.map((r) => ({ ...r, t: r.t + 60 * MIN }))), S + 66 * MIN)).toEqual({ volumePerMin: 7, minutes: 6 });
+  });
+
+  it("is null for a bar that spans the 17:00 CT session start (its last minute's session has nothing before it)", () => {
+    const m = map([...Array.from({ length: 30 }, (_, k) => vol(S - 30 * MIN + k * MIN, 10)), ...Array.from({ length: 30 }, (_, k) => vol(S + k * MIN, 10))]);
+    // A 30-minute bar from 16:45 CT: its last minute is in the new session.
+    expect(sessionVolumeNormals(m, [S - 15 * MIN], 30).get(S - 15 * MIN)).toBeNull();
+    // A 5-minute bar from 17:10 CT: the new session's ten minutes before it.
+    expect(sessionVolumeNormals(m, [S + 10 * MIN], 5).get(S + 10 * MIN)).toEqual({ volumePerMin: 10, minutes: 10 });
+  });
+
+  it("orders the starts with a NaN among them (never reads ahead)", () => {
+    const rs = Array.from({ length: 12 }, (_, k) => vol(S + k * MIN, k < 6 ? 10 : 1000));
+    const got = sessionVolumeNormals(map(rs), [S + 11 * MIN, NaN, S + 6 * MIN]);
+    expect(got.get(S + 6 * MIN)).toEqual({ volumePerMin: 10, minutes: 6 });
+    expect(got.get(NaN)).toBeNull();
+  });
+
+  it("needs 5 such minutes; incomplete, empty and the previous session's minutes do not count", () => {
+    const rs = [vol(S - MIN, 50), vol(S, 2), vol(S + MIN, 9), vol(S + 2 * MIN, 4, false), rec(S + 3 * MIN, []), vol(S + 4 * MIN, 8)];
+    expect(sessionVolumeNormal(map(rs), S + 5 * MIN)).toEqual({ volumePerMin: null, minutes: 3 });
+    expect(sessionVolumeNormal(map([...rs, vol(S + 5 * MIN, 3), vol(S + 6 * MIN, 5)]), S + 7 * MIN)).toEqual({ volumePerMin: 5, minutes: 5 });
+    expect(sessionVolumeNormal(map([]), S + 7 * MIN)).toEqual({ volumePerMin: null, minutes: 0 });
+  });
+});
+
+describe("get_bars wiring of the stacked run volume", () => {
+  const ladderAt = (t: number) => rec(t, [[100.0, 1, "sell"], [100.25, 1, "sell"], [100.5, 1, "sell"], [100.25, 3, "buy"], [100.5, 3, "buy"], [100.75, 3, "buy"]]);
+
+  it("compares with the bar's session before it (session minutes of volume 3 here)", async () => {
+    const all = [...session(CDT, CDT.start + 7 * MIN), ladderAt(CDT.start + 8 * MIN)];
+    const [f] = await bars(all, [CDT.start + 8 * MIN], 1);
+    // 9 bought in the run, 1-minute bar, normal 3 a minute over 8 minutes: 3.
+    expect(f).toMatchObject({ complete: true, stackedBuy: 3, stackedBuyVolume: 9, stackedBuyVsNormal: 3, stackedSellVolume: 0, stackedSellVsNormal: 0, normalMinutes: 8 });
+  });
+
+  it("has no ratio early in the session (under 5 minutes) or for a bar outside the session reach", async () => {
+    const early = [...session(CDT, CDT.start + 2 * MIN), ladderAt(CDT.start + 3 * MIN)];
+    expect((await bars(early, [CDT.start + 3 * MIN], 1))[0]).toMatchObject({ stackedBuyVolume: 9, stackedBuyVsNormal: null, normalMinutes: 3 });
+    const all = [...session(CDT, CDT.start + 7 * MIN), ladderAt(CDT.start + 8 * MIN)];
+    const late = CDT.start + 8 * MIN + 10 * 24 * 3600_000;
+    expect((await bars(all, [CDT.start + 8 * MIN], 1, 0.25, late))[0]).toMatchObject({ stackedBuyVolume: 9, stackedBuyVsNormal: null, normalMinutes: null, cvd: null });
+  });
+
+  it("gives no baseline to a bar that spans the 17:00 CT session start (the bar's length reaches sessionVolumeNormals)", async () => {
+    // The previous session's last 30 minutes and the new one's first 30, each with a buy run at 100.
+    const prev = Array.from({ length: 30 }, (_, k) => flat(CDT.start - 30 * MIN + k * MIN, CDT.open));
+    const all = [...prev, ...session(CDT, CDT.start + 29 * MIN)];
+    // A 30-minute bar from 16:45 CT spans 17:00 CT: no baseline. The same start as a 10-minute bar ends at 16:55: a baseline of its session.
+    expect((await bars(all, [CDT.start - 15 * MIN], 30))[0]).toMatchObject({ complete: true, stackedBuyVsNormal: null, normalMinutes: null });
+    expect((await bars(all, [CDT.start - 15 * MIN], 10))[0]).toMatchObject({ complete: true, normalMinutes: 15 });
+  });
+});
+
+describe("sessionVolumeNormals (one pass) equals levelNormal over each bar's session minutes", () => {
+  it("agrees on seeded random sessions, across a session start, for unordered and repeated starts", () => {
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31);
+    const rs: MinuteRecord[] = [];
+    for (let t = CDT.start - 90 * MIN; t < CDT.start + 300 * MIN; t += MIN) {
+      if (rnd() < 0.1) continue; // missing minute
+      const v = Math.floor(rnd() * 4) === 0 ? 0 : 1 + Math.floor(rnd() * 50);
+      rs.push(rec(t, v ? [[100, v, "buy"]] : [], rnd() > 0.1));
+    }
+    const m = new Map(rs.map((r) => [r.t, r]));
+    const starts: number[] = [];
+    for (let k = 0; k < 120; k++) starts.push(CDT.start - 90 * MIN + Math.floor(rnd() * 390) * MIN);
+    starts.push(starts[3], NaN);
+    const got = sessionVolumeNormals(m, starts);
+    for (const s of starts) {
+      if (!Number.isFinite(s)) {
+        expect(got.get(s)).toBeNull();
+        continue;
+      }
+      const session = s >= CDT.start ? CDT.start : CDT.start - 24 * 3600_000;
+      const want = levelNormal({ minutes: rs.filter((r) => r.t >= session && r.t < s), topSizes: null });
+      expect(got.get(s), new Date(s).toISOString()).toEqual({ volumePerMin: want.volumePerMin, minutes: want.minutes });
+      expect(sessionVolumeNormal(m, s)).toEqual({ volumePerMin: want.volumePerMin, minutes: want.minutes });
+    }
+  });
+});
+
+describe("sessionVolumeNormals reads the session start once per UTC hour", () => {
+  it("serves 20,000 one-minute bars across the DST change in well under a second, with the values of one start at a time", () => {
+    // 2026-10-26 to 2026-11-09: the 2026-11-01 change from CDT to CST falls inside; the session start (17:00 CT) is on a whole UTC hour either side.
+    const from = Date.UTC(2026, 9, 26, 22, 0);
+    const recs = new Map<number, MinuteRecord>();
+    for (let k = 0; k < 20_000; k++) if (k % 7) recs.set(from + k * MIN, rec(from + k * MIN, [[100, 1 + (k % 13), "buy"]]));
+    const starts = Array.from({ length: 20_000 }, (_, k) => from + k * MIN);
+    const t0 = performance.now();
+    const got = sessionVolumeNormals(recs, starts, 60);
+    const ms = performance.now() - t0;
+    // One Intl lookup per start took about 1.8 s here; once per hour takes a few tens of ms.
+    expect(ms).toBeLessThan(600);
+    for (let k = 0; k < 20_000; k += 997) expect(got.get(starts[k]), new Date(starts[k]).toISOString()).toEqual(sessionVolumeNormal(recs, starts[k], 60));
+    // Both sides of the change: the session start moved from 22:00Z to 23:00Z.
+    const before = Date.UTC(2026, 9, 30, 23, 30);
+    const after = Date.UTC(2026, 10, 3, 23, 30);
+    expect(got.get(before)?.minutes).toBeGreaterThan(0);
+    expect(got.get(after)?.minutes).toBeGreaterThan(0);
   });
 });

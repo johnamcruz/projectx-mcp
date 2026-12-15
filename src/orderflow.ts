@@ -5,6 +5,7 @@
  */
 import { tradingDayStart } from "./risk.js";
 import { snapToTick } from "./ticks.js";
+import { LEVEL_FLOW } from "./levelflow.js";
 
 export const MINUTE_MS = 60_000;
 
@@ -983,10 +984,21 @@ export interface BarReads {
   stackedSell: number | null;
   stackedSellLow: number | null;
   stackedSellHigh: number | null;
+  /** Aggressive buy volume (askVolume) summed over the stackedBuy run's levels; 0 when there is no run. */
+  stackedBuyVolume: number | null;
+  /** stackedBuyVolume per minute of the bar over the session's normal volume per minute (sessionVolumeNormal), 2 decimals. */
+  stackedBuyVsNormal: number | null;
+  /** Aggressive sell volume (bidVolume) summed over the stackedSell run's levels; 0 when there is no run. */
+  stackedSellVolume: number | null;
+  /** stackedSellVolume per minute of the bar over the session's normal volume per minute, 2 decimals. */
+  stackedSellVsNormal: number | null;
+  /** How many minutes the VsNormal baseline is the median of (SessionNormal.minutes); null when there is no baseline. */
+  normalMinutes: number | null;
 }
 
 export const EMPTY_BAR_READS: Readonly<BarReads> = Object.freeze({
   cvd: null, rthCvd: null, poc: null, stackedBuy: null, stackedBuyLow: null, stackedBuyHigh: null, stackedSell: null, stackedSellLow: null, stackedSellHigh: null,
+  stackedBuyVolume: null, stackedBuyVsNormal: null, stackedSellVolume: null, stackedSellVsNormal: null, normalMinutes: null,
 });
 
 /** The longest run of consecutive ticks among the flagged levels (the higher run on a tie): {length, low, high}. */
@@ -1004,11 +1016,85 @@ function longestRun(flagged: Array<{ idx: number; price: number }>): { length: n
   return best;
 }
 
+/** The session's normal volume per minute before a bar, and how many minutes it is the median of. */
+export interface SessionNormal {
+  volumePerMin: number | null;
+  minutes: number;
+}
+
+/**
+ * The session's normal volume per minute before a bar: get_level_flow's `normal` (levelflow.ts#levelNormal):
+ * `volumePerMin` is the median volume of the complete minutes with trades, null under LEVEL_FLOW.normalMinMinutes of
+ * them, and `minutes` their count, over the minutes of the bar's trading day (from the 17:00 CT start of its last
+ * minute's session) before the bar's first minute. A missing or incomplete minute is left out, as levelNormal leaves it
+ * out. Null for a bar that spans the 17:00 CT start (no minute of its session comes before it) and a start that is not
+ * finite.
+ */
+export function sessionVolumeNormal(byMinute: ReadonlyMap<number, MinuteRecord>, start: number, barMinutes = 1): SessionNormal | null {
+  return sessionVolumeNormals(byMinute, [start], barMinutes).get(start) ?? null;
+}
+
+/**
+ * sessionVolumeNormal for many bar starts of `barMinutes` in one pass: the starts in time order, each
+ * session's qualifying volumes kept sorted as the minutes are walked, so the work is one walk of the minutes plus a
+ * sorted insert per qualifying minute (not a walk and a sort per bar). The same values as levelNormal: the median of the
+ * same volumes (the mean of the two middle ones for an even count).
+ */
+export function sessionVolumeNormals(byMinute: ReadonlyMap<number, MinuteRecord>, starts: readonly number[], barMinutes = 1): Map<number, SessionNormal | null> {
+  const out = new Map<number, SessionNormal | null>();
+  const sorted: number[] = [];
+  let session = NaN;
+  let cursor = NaN;
+  // The session starts on a whole UTC hour (17:00 CT), so a minute's session is the same for its whole UTC hour: one
+  // tradingDayStart (an Intl lookup) per hour, not per bar (as cumulativeDeltas does).
+  const sessionByHour = new Map<number, number>();
+  const sessionOf = (t: number) => {
+    const h = Math.floor(t / 3600_000);
+    let x = sessionByHour.get(h);
+    if (x === undefined) sessionByHour.set(h, (x = tradingDayStart(new Date(t)).getTime()));
+    return x;
+  };
+  for (const start of new Set(starts)) if (!Number.isFinite(start)) out.set(start, null);
+  for (const start of [...new Set(starts)].filter(Number.isFinite).sort((x, y) => x - y)) {
+    const s = sessionOf(start + (barMinutes - 1) * MINUTE_MS);
+    if (s > start) {
+      // The bar spans its last minute's session start: no minute of that session comes before it.
+      out.set(start, null);
+      continue;
+    }
+    if (s !== session) {
+      session = s;
+      cursor = s;
+      sorted.length = 0;
+    }
+    for (; cursor < start; cursor += MINUTE_MS) {
+      const r = byMinute.get(cursor);
+      if (!r?.complete || !(r.volume > 0)) continue;
+      let lo = 0;
+      let hi = sorted.length;
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (sorted[mid] <= r.volume) lo = mid + 1;
+        else hi = mid;
+      }
+      sorted.splice(lo, 0, r.volume);
+    }
+    const n = sorted.length;
+    out.set(start, { volumePerMin: n < LEVEL_FLOW.normalMinMinutes ? null : n % 2 ? sorted[n >> 1] : (sorted[(n >> 1) - 1] + sorted[n >> 1]) / 2, minutes: n });
+  }
+  return out;
+}
+
+/** A ratio rounded to 2 decimals; null when the base is missing or not above 0 (levelflow.ts's `ratio`). */
+const ratio2 = (value: number | null, base: number | null) => (value === null || base === null || !(base > 0) ? null : Math.round((value / base) * 100) / 100);
+
 /**
  * The reads for the complete bar [start, start + minutes): cvd and rthCvd from the session maps, poc and the stacked
  * imbalances from the minutes' per-price records (the footprint's levels at FOOTPRINT_IMBALANCE_RATIO). Footprint
  * fields are null when any minute's per-price volume does not add up to its sided volume (data unavailable), and the
- * stacked ones also without a tick size. `vwap` is the bar's flow vwap.
+ * stacked ones also without a tick size. `vwap` is the bar's flow vwap. The stacked runs' volume is the aggressive
+ * side's (askVolume for a buy run, bidVolume for a sell run) over the run's levels; its VsNormal divides it by the
+ * bar's minutes and by `normal.volumePerMin` (null when that is unknown); `normalMinutes` is `normal.minutes`.
  */
 export function barReads(
   byMinute: ReadonlyMap<number, MinuteRecord>,
@@ -1020,6 +1106,8 @@ export function barReads(
   rthCvd: ReadonlyMap<number, number | null>,
   /** The regular session (08:30 to 15:00 CT) of the trading day of the bar's last minute; null when that session is not covered. */
   rth: { open: number; close: number } | null,
+  /** The session's normal before the bar (sessionVolumeNormal); null when there is none. */
+  normal: SessionNormal | null = null,
 ): BarReads {
   const last = start + (minutes - 1) * MINUTE_MS;
   const end = start + minutes * MINUTE_MS;
@@ -1027,6 +1115,7 @@ export function barReads(
     ...EMPTY_BAR_READS,
     cvd: cvd.get(last) ?? null,
     rthCvd: !rth || end <= rth.open || end > rth.close ? null : (rthCvd.get(last) ?? null),
+    normalMinutes: normal ? normal.minutes : null,
   };
   const records = Array.from({ length: minutes }, (_, k) => byMinute.get(start + k * MINUTE_MS));
   const available = records.every((r) => {
@@ -1042,5 +1131,31 @@ export function barReads(
   const flagged = (f: "buyImbalance" | "sellImbalance") => fp.levels.filter((l) => l[f]).map((l) => ({ idx: Math.round(l.price / tick), price: l.price }));
   const buy = longestRun(flagged("buyImbalance"));
   const sell = longestRun(flagged("sellImbalance"));
-  return { ...reads, stackedBuy: buy.length, stackedBuyLow: buy.low, stackedBuyHigh: buy.high, stackedSell: sell.length, stackedSellLow: sell.low, stackedSellHigh: sell.high };
+  // The aggressive side's volume over the run's levels (every level of a run is flagged, so each is in fp.levels).
+  const runVolume = (run: { low: number | null; high: number | null }, side: "askVolume" | "bidVolume") => {
+    if (run.low === null || run.high === null) return 0;
+    const lo = Math.round(run.low / tick);
+    const hi = Math.round(run.high / tick);
+    let v = 0;
+    for (const l of fp.levels) {
+      const idx = Math.round(l.price / tick);
+      if (idx >= lo && idx <= hi) v += l[side];
+    }
+    return v;
+  };
+  const buyVolume = runVolume(buy, "askVolume");
+  const sellVolume = runVolume(sell, "bidVolume");
+  return {
+    ...reads,
+    stackedBuy: buy.length,
+    stackedBuyLow: buy.low,
+    stackedBuyHigh: buy.high,
+    stackedSell: sell.length,
+    stackedSellLow: sell.low,
+    stackedSellHigh: sell.high,
+    stackedBuyVolume: buyVolume,
+    stackedBuyVsNormal: ratio2(buyVolume / minutes, normal?.volumePerMin ?? null),
+    stackedSellVolume: sellVolume,
+    stackedSellVsNormal: ratio2(sellVolume / minutes, normal?.volumePerMin ?? null),
+  };
 }

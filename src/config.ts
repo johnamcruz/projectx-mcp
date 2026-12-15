@@ -155,6 +155,11 @@ export interface BarFieldEntry {
 export function barFields(largePrint: number): Record<string, BarFieldEntry> {
   const large = (side: "buyer" | "seller") =>
     `Share (0 to 1) of the bar's traded volume in ${side}-initiated prints of at least ${largePrint} contracts each. Null when the bar is not complete or had no trades.`;
+  const Side = (s: "buy" | "sell") => (s === "buy" ? "Buy" : "Sell");
+  const runVolume = (s: "buy" | "sell", what: string) =>
+    `Contracts ${what} across the price levels of this bar's stacked${Side(s)} run: the run's absolute size. 0 when there is no run. Null when stacked${Side(s)} is null. A micro's bar counts its full-size contract's.`;
+  const runVsNormal = (s: "buy" | "sell") =>
+    `stacked${Side(s)}Volume per bar minute over the session's median volume per minute before the bar (2 decimals): 1 = a normal minute. Null under 5 baseline minutes, for a bar spanning 17:00 CT, past the 4-day reach, or after a failed or cut session read.`;
   return {
     "flow.delta": {
       meaning: "Buyer-initiated minus seller-initiated traded volume in this bar, in contracts: positive = buyers were the aggressors, negative = sellers. Null when the bar is not complete.",
@@ -187,6 +192,14 @@ export function barFields(largePrint: number): Record<string, BarFieldEntry> {
     "flow.largeSell": { per: "flow.volume", digits: 3, meaning: large("seller") },
     "flow.complete": {
       meaning: "True when every minute of the bar is complete in this server's data; when false, the bar's other flow values are null and say nothing.",
+    },
+    "flow.stackedBuyVolume": { meaning: runVolume("buy", "bought by aggressive buyers (lifting the offer)") },
+    "flow.stackedBuyVsNormal": { meaning: runVsNormal("buy") },
+    "flow.stackedSellVolume": { meaning: runVolume("sell", "sold by aggressive sellers (hitting the bid)") },
+    "flow.stackedSellVsNormal": { meaning: runVsNormal("sell") },
+    "flow.normalMinutes": {
+      meaning:
+        "Minutes the VsNormal median is of: complete minutes with trades this session before the bar. Compare with the minutes since 17:00 CT: far fewer = a partial sample (e.g. a feed that started late). 0 = none yet; null = no baseline.",
     },
   };
 }

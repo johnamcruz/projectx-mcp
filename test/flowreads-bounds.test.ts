@@ -217,6 +217,8 @@ describe("M2 and M4: the recorder's CSV for the session sums", () => {
     const res = await barsWithFlow(mk(csvDir, () => {}, barMinutes), NQ, [{ t: iso(T) }], "minute", 5, []);
     // 960 minutes since the session start + 5, delta 2 each; rthCvd 30 + 5 minutes from 08:30.
     expect(res.bars[0].flow).toMatchObject({ complete: true, cvd: 2 * (960 + 5), rthCvd: 2 * 35 });
+    // A run of 1 at 100 (15 bought vs 5 sold at 99.75); the session's normal volume per minute (4) is known from the CSV: 15 / 5 / 4.
+    expect(res.bars[0].flow).toMatchObject({ stackedBuy: 1, stackedBuyVolume: 15, stackedBuyVsNormal: 0.75, stackedSell: 0, stackedSellVolume: 0, stackedSellVsNormal: 0 });
     expect(res.orderFlow.recorded).toMatchObject({ truncated: false, error: null });
   });
 
@@ -274,5 +276,53 @@ describe("M2 and M4: the recorder's CSV for the session sums", () => {
     writeFileSync(flowFiles(csvDir, NQ).jsonl, ""); // the CSV only
     const res2 = await barsWithFlow(mk(csvDir, () => {}, live), NQ, starts.map((t) => ({ t: iso(t) })), "minute", 5, []);
     expect(res2.bars[1].flow).toMatchObject({ complete: true, cvd: null });
+  });
+});
+
+describe("the stacked runs' VsNormal after a failed session read", () => {
+  const T = Date.UTC(2026, 9, 13, 14, 0); // 09:00 CDT
+  const NOW = T + 3600_000;
+  // Live has every minute since the session start (3 bought at 100, 1 sold at 99.75 each).
+  const live = (f: number, t: number) => {
+    const out: MinuteRecord[] = [];
+    for (let m = S; m < T + 5 * MIN; m += MIN) out.push(rec(m, 3, 1));
+    return out.filter((r) => r.t >= f && r.t <= t);
+  };
+  const mk = (dir: string): FlowToolDeps => ({
+    config: cfg(dir),
+    flow: { ensure: async () => {}, records: (_i: string, f: number, t: number) => live(f, t), cachedTick: () => 0.25, warmTick: () => {} } as any,
+    now: () => NOW,
+    warn: () => {},
+  });
+
+  it("is known from live minutes when the CSV reads, and null when the CSV could not be read", async () => {
+    const ok = await barsWithFlow(mk(tmp()), NQ, [{ t: iso(T) }], "minute", 5, []);
+    // 15 bought in the run at 100 over a 5-minute bar, normal 4 a minute: 15 / 5 / 4 = 0.75.
+    expect(ok.bars[0].flow).toMatchObject({ complete: true, stackedBuy: 1, stackedBuyVolume: 15, stackedBuyVsNormal: 0.75 });
+    const dir = tmp();
+    mkdirSync(flowFiles(dir, NQ).csv, { recursive: true });
+    const bad = await barsWithFlow(mk(dir), NQ, [{ t: iso(T) }], "minute", 5, []);
+    expect(bad.orderFlow.sessionNote).toMatch(/CSV could not be read/);
+    expect(bad.bars[0].flow).toMatchObject({ complete: true, stackedBuyVolume: 15, stackedBuyVsNormal: null, normalMinutes: null });
+  });
+
+  it("is null when the CSV read is cut at its size bound, and when the session read throws", async () => {
+    const cut = tmp();
+    const line = "2099-01-01T00:00:00.000Z,1,1\n";
+    writeFileSync(flowFiles(cut, NQ).csv, line.repeat(Math.ceil((8 * 1024 * 1024 + 4096) / line.length)));
+    const res = await barsWithFlow(mk(cut), NQ, [{ t: iso(T) }], "minute", 5, []);
+    expect(res.orderFlow.sessionNote).toMatch(/size bound/);
+    expect(res.bars[0].flow).toMatchObject({ complete: true, stackedBuyVolume: 15, stackedBuyVsNormal: null, normalMinutes: null });
+    const throwing: FlowToolDeps = { ...mk(tmp()), flow: { ensure: async () => {}, records: (_i: string, f: number, t: number) => { if (f < T) throw new Error("feed gone"); return live(f, t); }, cachedTick: () => 0.25, warmTick: () => {} } as any };
+    const thrown = await barsWithFlow(throwing, NQ, [{ t: iso(T) }], "minute", 5, []);
+    expect(thrown.orderFlow.sessionNote).toMatch(/reading the session minutes failed/);
+    expect(thrown.bars[0].flow).toMatchObject({ complete: true, stackedBuyVolume: 15, stackedBuyVsNormal: null, normalMinutes: null });
+  });
+
+  it("uses the minutes live has when it started mid-session (no recorder), and says how many", async () => {
+    const late = (f: number, t: number) => live(f, t).filter((r) => r.t >= T - 10 * MIN);
+    const res = await barsWithFlow({ ...mk(tmp()), config: cfg(), flow: { ensure: async () => {}, records: (_i: string, f: number, t: number) => late(f, t), cachedTick: () => 0.25, warmTick: () => {} } as any }, NQ, [{ t: iso(T) }], "minute", 5, []);
+    // Ten minutes of 4 contracts before the bar: 15 / 5 / 4. cvd stays null (the session start is unknown).
+    expect(res.bars[0].flow).toMatchObject({ complete: true, cvd: null, stackedBuyVolume: 15, stackedBuyVsNormal: 0.75, normalMinutes: 10 });
   });
 });

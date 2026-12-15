@@ -1591,6 +1591,11 @@
        "stackedSell": 0,
        "stackedSellLow": null,
        "stackedSellHigh": null,
+       "stackedBuyVolume": 15,
+       "stackedBuyVsNormal": null,
+       "stackedSellVolume": 0,
+       "stackedSellVsNormal": null,
+       "normalMinutes": 0,
        "windows": {}
       }
      },
@@ -1623,6 +1628,11 @@
        "stackedSell": 0,
        "stackedSellLow": null,
        "stackedSellHigh": null,
+       "stackedBuyVolume": 15,
+       "stackedBuyVsNormal": 0.75,
+       "stackedSellVolume": 0,
+       "stackedSellVsNormal": 0,
+       "normalMinutes": 5,
        "windows": {}
       }
      }
@@ -49533,6 +49543,11 @@
        "stackedSell": 0,
        "stackedSellLow": null,
        "stackedSellHigh": null,
+       "stackedBuyVolume": 15,
+       "stackedBuyVsNormal": 0.75,
+       "stackedSellVolume": 0,
+       "stackedSellVsNormal": 0,
+       "normalMinutes": 25,
        "windows": {}
       }
      },
@@ -49565,6 +49580,11 @@
        "stackedSell": 0,
        "stackedSellLow": null,
        "stackedSellHigh": null,
+       "stackedBuyVolume": 15,
+       "stackedBuyVsNormal": 0.75,
+       "stackedSellVolume": 0,
+       "stackedSellVsNormal": 0,
+       "normalMinutes": 30,
        "windows": {}
       }
      },
@@ -49597,6 +49617,11 @@
        "stackedSell": 0,
        "stackedSellLow": null,
        "stackedSellHigh": null,
+       "stackedBuyVolume": 15,
+       "stackedBuyVsNormal": 0.75,
+       "stackedSellVolume": 0,
+       "stackedSellVsNormal": 0,
+       "normalMinutes": 415,
        "windows": {}
       }
      },
@@ -49629,6 +49654,11 @@
        "stackedSell": 0,
        "stackedSellLow": null,
        "stackedSellHigh": null,
+       "stackedBuyVolume": 15,
+       "stackedBuyVsNormal": 0.75,
+       "stackedSellVolume": 0,
+       "stackedSellVsNormal": 0,
+       "normalMinutes": 418,
        "windows": {}
       }
      },
@@ -49661,6 +49691,11 @@
        "stackedSell": 0,
        "stackedSellLow": null,
        "stackedSellHigh": null,
+       "stackedBuyVolume": 15,
+       "stackedBuyVsNormal": 0.75,
+       "stackedSellVolume": 0,
+       "stackedSellVsNormal": 0,
+       "normalMinutes": 420,
        "windows": {}
       }
      }
@@ -49734,6 +49769,11 @@
        "stackedSell": 0,
        "stackedSellLow": null,
        "stackedSellHigh": null,
+       "stackedBuyVolume": 180,
+       "stackedBuyVsNormal": 0.75,
+       "stackedSellVolume": 0,
+       "stackedSellVsNormal": 0,
+       "normalMinutes": 360,
        "windows": {}
       }
      }
@@ -49807,6 +49847,11 @@
        "stackedSell": 0,
        "stackedSellLow": null,
        "stackedSellHigh": null,
+       "stackedBuyVolume": 180,
+       "stackedBuyVsNormal": null,
+       "stackedSellVolume": 0,
+       "stackedSellVsNormal": null,
+       "normalMinutes": 0,
        "windows": {}
       }
      }
@@ -49880,6 +49925,11 @@
        "stackedSell": 0,
        "stackedSellLow": null,
        "stackedSellHigh": null,
+       "stackedBuyVolume": 9,
+       "stackedBuyVsNormal": 0.75,
+       "stackedSellVolume": 0,
+       "stackedSellVsNormal": 0,
+       "normalMinutes": 28,
        "windows": {}
       }
      }
