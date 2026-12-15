@@ -23,6 +23,7 @@ import {
   minuteOf,
   newBucket,
   lagWindowMs,
+  openingAuction,
   quoteShortfall,
   tradeFeedCheck,
   ofiEvent,
@@ -37,6 +38,7 @@ import {
   type MinuteBucket,
   type MinuteRecord,
   type Print,
+  type SessionOpen,
 } from "./orderflow.js";
 import { ChangeTape, LEVEL_FLOW, PrintTape, levelFlow, type LevelEntry, type LevelNormal, type LevelPrint, type NormalMinute } from "./levelflow.js";
 import type { FeedKind, FlowHub, Quote } from "./realtime.js";
@@ -131,6 +133,8 @@ interface ContractState {
   /** Prints from before the current live interval (replayed on resubscribe): ignored. */
   replayedPrints: number;
   sidelessVolume: number;
+  /** The trading day's first print as this feed saw it (the opening auction rule, `openingAuction`). */
+  open: SessionOpen | null;
   warned: Set<string>;
   /** Receive time of the last hub message for this contract, and the long silences between messages. */
   lastMsg: number | null;
@@ -288,12 +292,17 @@ export class FlowFeed {
     st.badTimestamps += parsed.badTimestamps;
     st.skippedItems += parsed.skipped;
     const last = st.intervals[st.intervals.length - 1];
-    for (const p of parsed.items) {
+    // The trade feed live from the trading-day start on: the current interval opened at or before it and is still up.
+    const liveFrom = (session: number) => !!last && last.to === null && last.from <= session;
+    for (const item of parsed.items) {
       // Before the current live interval (or inside a known drop): a replay on resubscribe, already counted or unknown.
-      if (last && p.t < (last.to === null ? last.from : last.to)) {
+      if (last && item.t < (last.to === null ? last.from : last.to)) {
         st.replayedPrints++;
         continue;
       }
+      const o = openingAuction(st.open, item, liveFrom);
+      st.open = o.open;
+      const p: Print = o.auction ? { ...item, auction: true } : item;
       if (!p.badTimestamp) {
         st.skews.push(now - p.t);
         if (median(st.skews.toArray()) < CLOCK_BEHIND_WARN_MS) {
@@ -307,7 +316,7 @@ export class FlowFeed {
         this.warnOnce(st, "late", `order flow: ${id}: a print arrived after its minute was final (${iso(p.t)}); it is counted in latePrints and not applied`);
         continue;
       }
-      if (!p.side) {
+      if (!p.side && !p.auction) {
         st.sidelessVolume += p.size;
         this.warnOnce(st, "sideless", `order flow: ${id}: a print with no known aggressor side; its minute is not complete`);
       }
@@ -509,6 +518,7 @@ export class FlowFeed {
         latePrints: 0,
         replayedPrints: 0,
         sidelessVolume: 0,
+        open: null,
         warned: new Set(),
         lastMsg: null,
         lastTrade: null,

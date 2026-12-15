@@ -191,7 +191,7 @@ export function barFields(largePrint: number): Record<string, BarFieldEntry> {
     "flow.largeBuy": { per: "flow.volume", digits: 3, meaning: large("buyer") },
     "flow.largeSell": { per: "flow.volume", digits: 3, meaning: large("seller") },
     "flow.complete": {
-      meaning: "True when every minute of the bar is complete in this server's data; when false, the bar's other flow values are null and say nothing.",
+      meaning: "True when every minute of the bar is complete in this server's data (the 17:00 CT opening auction print has no buyer or seller side: volume only, not a gap); when false, the bar's other flow values are null and say nothing.",
     },
     "flow.stackedBuyVolume": { meaning: runVolume("buy", "bought by aggressive buyers (lifting the offer)") },
     "flow.stackedBuyVsNormal": { meaning: runVsNormal("buy") },

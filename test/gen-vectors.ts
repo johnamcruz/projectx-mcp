@@ -366,12 +366,71 @@ function stackedRuns(): Vector {
   );
 }
 
+/**
+ * The opening auction print: the CME's opening print of a trading day is matched in the auction, not by an aggressor,
+ * so the hub gives it no side. From a feed live before 17:00 CT, the trading day's first print and every sideless print
+ * at its exchange time are opening auction prints: in volume and auctionVolume, in no side, and not a gap (the minute is
+ * complete, cumDelta and cvd run from 17:00 CT, get_level_flow at the opening price is complete). A later sideless print
+ * is a gap as before.
+ */
+function openingAuction(): Vector {
+  const sc = new Scenario(S - 2 * M);
+  sc.call("get_order_flow", { contractId: NQ, minutes: 1 });
+  // The first get_level_flow call starts the at-level history (incomplete: nothing kept before it).
+  sc.call("get_level_flow", { contractId: NQ, prices: [100], since: iso(S - 3 * M) });
+  sc.pump(S - 6_000);
+  sc.depth([[DOM_TYPE.Reset, 0, 0], [DOM_TYPE.Bid, 99.75, 10], [DOM_TYPE.Ask, 100, 12], [DOM_TYPE.Bid, 99.5, 15], [DOM_TYPE.Ask, 100.25, 9]]);
+  sc.pump(S + 1_000);
+  // The opening print, 70 ms after 17:00 CT, in two items with no type (no side), then the first sided prints.
+  sc.trades([[S + 70, 100, 19, null], [S + 70, 100, 2, null], [S + 500, 100.25, 3, 0], [S + 600, 100, 1, 1]]);
+  sc.pump(S + M + 6_000);
+  sc.trades([[S + M + 5_000, 100, 4, 0], [S + M + 5_500, 99.75, 2, 1]]);
+  sc.pump(S + 2 * M + 11_000);
+  // A sideless print that is not the opening print: its minute is incomplete, cumDelta null from it.
+  sc.trades([[S + 2 * M + 10_000, 100, 1, 4], [S + 2 * M + 10_500, 100, 2, 0]]);
+  sc.pump(S + 3 * M + 6_000);
+  sc.trades([[S + 3 * M + 5_000, 100.25, 5, 0]]);
+  sc.pump(S + 4 * M + 12_000);
+  sc.call("get_order_flow", { contractId: NQ, minutes: 6 });
+  sc.restBars([S - M, S, S + M, S + 2 * M, S + 3 * M]);
+  sc.call("get_bars", { contractId: NQ, unit: "minute", unitNumber: 1, limit: 5, includeOrderFlow: true, flowWindows: [2] });
+  // The micro's bar carries NQ's flow.
+  sc.restBars([S]);
+  sc.call("get_bars", { contractId: MNQ, unit: "minute", unitNumber: 1, limit: 1, includeOrderFlow: true, flowWindows: [] });
+  // At the opening price from 17:00 CT (the opening print is the window's largest print, with no side), and a window
+  // after it whose 60 s delta reaches back over it.
+  sc.call("get_level_flow", { contractId: NQ, prices: [100, 100.25], since: iso(S), until: iso(S + 50_000) });
+  sc.call("get_level_flow", { contractId: NQ, prices: [100], since: iso(S + 1_000), until: iso(S + 50_000) });
+  return vector(
+    "opening-auction",
+    "The opening auction print from a feed live before 17:00 CT: two sideless prints at the trading day's first print time count in volume and auctionVolume, not in bv/sv; the minute is complete, cumDelta and bar cvd run from 17:00 CT, get_level_flow at the opening price is complete; a later sideless print still makes its minute incomplete (cumDelta and cvd null from it).",
+    sc,
+  );
+}
+
+/** A feed subscribed 20 ms after 17:00 CT can't know the trading day's first print: its first sideless print stays a gap. */
+function openingAuctionLate(): Vector {
+  const sc = new Scenario(S + 20);
+  sc.call("get_order_flow", { contractId: NQ, minutes: 1 });
+  sc.pump(S + 1_000);
+  sc.trades([[S + 70, 100, 19, null], [S + 500, 100.25, 3, 0]]);
+  sc.pump(S + M + 6_000);
+  sc.trades([[S + M + 5_000, 100, 4, 0]]);
+  sc.pump(S + 2 * M + 12_000);
+  sc.call("get_order_flow", { contractId: NQ, minutes: 3 });
+  return vector(
+    "opening-auction-late",
+    "A feed subscribed after 17:00 CT: its first print, sideless, is not called the opening print (sidelessVolume, the minute incomplete).",
+    sc,
+  );
+}
+
 async function main() {
   const dir = join(dirname(fileURLToPath(import.meta.url)), "..", "vectors");
   mkdirSync(dir, { recursive: true });
   // `npx tsx test/gen-vectors.ts level-flow` writes only the named vectors (the others must stay byte-identical).
   const only = process.argv.slice(2);
-  for (const v of [tradeFields(), bookFields(), completeness(), barsAndSession(), rthReads(), levelFlow(), stackedRuns()].filter((x) => !only.length || only.includes(x.name))) {
+  for (const v of [tradeFields(), bookFields(), completeness(), barsAndSession(), rthReads(), levelFlow(), stackedRuns(), openingAuction(), openingAuctionLate()].filter((x) => !only.length || only.includes(x.name))) {
     const results = await runVector(v);
     let i = 0;
     for (const s of v.steps) if ("call" in s) s.expect = results[i++];

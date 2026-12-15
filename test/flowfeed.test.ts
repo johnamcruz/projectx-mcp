@@ -43,7 +43,7 @@ function make(o: Partial<FlowFeedOptions> = {}) {
     const items = Array.isArray(data) ? data : [data];
     const list = updates.get(id) ?? [];
     for (const it of items) {
-      if (it && typeof (it as any).volume === "number" && [0, 1].includes((it as any).type)) list.push({ at: clock.t + lag.ms, add: (it as any).volume, price: (it as any).price });
+      if (it && typeof (it as any).volume === "number" && ([0, 1].includes((it as any).type) || (it as any).quoted)) list.push({ at: clock.t + lag.ms, add: (it as any).volume, price: (it as any).price });
     }
     updates.set(id, list);
     pushTrade(id, data);
@@ -600,6 +600,62 @@ describe("FlowFeed liveness (silence, clock jumps, drops)", () => {
     expect(feed.records(C, M0 + MINUTE_MS, M0 + MINUTE_MS)[0]).toMatchObject({ complete: false, sidelessVolume: 3, bv: 1 });
     expect(feed.coverage(C).sidelessVolume).toBe(3);
     expect(warnings.filter((w) => /no known aggressor side/.test(w))).toHaveLength(1);
+  });
+
+  it("the opening auction print (the trading day's first print, sideless) counts in volume only and leaves its minute complete", async () => {
+    const S = Date.UTC(2026, 9, 12, 22, 0); // 17:00 CT, a trading-day start
+    const { feed, pump, hub, clock, warnings } = make();
+    clock.t = S - 30_000;
+    await feed.ensure(C);
+    await pump(S + 1_000);
+    // No type: the hub gave no side. `quoted`: the quote feed's session volume includes it.
+    const auction = { symbolId: "F.US.MNQ", price: 100, timestamp: iso(S + 70), volume: 19, quoted: true };
+    hub.trade(C, [auction, { ...auction, volume: 2 }, trade(S + 500, 100.25, 3, 0), trade(S + 600, 100, 1, 1)]);
+    await pump(S + MINUTE_MS + 12_000);
+    expect(feed.records(C, S, S)[0]).toMatchObject({ complete: true, auctionVolume: 21, sidelessVolume: 0, bv: 3, sv: 1, volume: 25, trades: 4 });
+    expect(feed.coverage(C).sidelessVolume).toBe(0);
+    expect(warnings.filter((w) => /no known aggressor side/.test(w))).toHaveLength(0);
+    expect(feed.prints(C, { limit: 4, since: S }).map((p) => [p.side, p.auction ?? false])).toEqual([[null, true], [null, true], ["buy", false], ["sell", false]]);
+    // A later sideless print is not the opening print: its minute is incomplete, as before.
+    hub.trade(C, [{ ...auction, timestamp: iso(S + MINUTE_MS + 20_000) }]);
+    await pump(S + 2 * MINUTE_MS + 12_000);
+    expect(feed.records(C, S + MINUTE_MS, S + MINUTE_MS)[0]).toMatchObject({ complete: false, sidelessVolume: 19, auctionVolume: 0 });
+  });
+
+  it("a feed that went live after the trading-day start never calls its first sideless print the opening print", async () => {
+    const S = Date.UTC(2026, 9, 12, 22, 0);
+    const { feed, pump, hub, clock } = make();
+    clock.t = S + 40; // subscribed 40 ms after 17:00 CT: an earlier print may have been missed
+    await feed.ensure(C);
+    hub.trade(C, [{ symbolId: "F.US.MNQ", price: 100, timestamp: iso(S + 70), volume: 19, quoted: true }]);
+    await pump(S + 2 * MINUTE_MS + 12_000);
+    expect(feed.records(C, S, S)[0]).toMatchObject({ complete: false, sidelessVolume: 19, auctionVolume: 0 });
+  });
+
+  it("a disconnect after the trading-day start: the first print after the resubscribe is not the opening print", async () => {
+    const S = Date.UTC(2026, 9, 12, 22, 0);
+    const { feed, pump, hub, clock } = make();
+    clock.t = S - 30_000;
+    await feed.ensure(C);
+    await pump(S - 10_000);
+    hub.down();
+    clock.t = S + 20;
+    for (const k of ["trades", "depth", "quotes"] as const) hub.resubscribed(k, C);
+    hub.trade(C, [{ symbolId: "F.US.MNQ", price: 100, timestamp: iso(S + 70), volume: 19, quoted: true }]);
+    await pump(S + MINUTE_MS + 12_000);
+    expect(feed.records(C, S, S)[0]).toMatchObject({ sidelessVolume: 19, auctionVolume: 0, complete: false });
+  });
+
+  it("a print received while the trade feed is down is not the opening print", async () => {
+    const S = Date.UTC(2026, 9, 12, 22, 0);
+    const { feed, pump, hub, clock } = make();
+    clock.t = S - 30_000;
+    await feed.ensure(C);
+    await pump(S - 10_000);
+    hub.down();
+    clock.t = S + 100;
+    hub.trade(C, [{ symbolId: "F.US.MNQ", price: 100, timestamp: iso(S + 70), volume: 19, quoted: true }]);
+    expect(feed.prints(C, { limit: 1 }).map((p) => [p.side, p.auction ?? false])).toEqual([[null, false]]);
   });
 
   it("a print with a bad timestamp makes its (receive) minute incomplete", async () => {

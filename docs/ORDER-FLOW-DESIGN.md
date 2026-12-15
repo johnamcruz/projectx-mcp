@@ -42,9 +42,20 @@ Three SignalR streams per contract, each item parsed defensively (bad items are 
 
 - `0`: buy aggressor (lifted the ask) → `bv`;
 - `1`: sell aggressor (hit the bid) → `sv`;
-- anything else, or no `type`: **no side**. The print counts in `volume`, `trades`, `vwap`, `high`, `low` and `maxPrint`, but not in `bv`, `sv`, the large-print volumes or the footprint. Its size is added to `sidelessVolume`, and its minute is incomplete.
+- anything else, or no `type`: **no side**. The print counts in `volume`, `trades`, `vwap`, `high`, `low` and `maxPrint`, but not in `bv`, `sv`, the large-print volumes or the footprint. Its size is added to `sidelessVolume`, and its minute is incomplete, except for an opening auction print (below).
 
-There is no inference from quotes or ticks. (The mapping comes from the ProjectX docs and is unverified against real pushes; see the README.)
+There is no inference from quotes or ticks.
+
+### The opening auction print
+
+The CME opens every trading day with an auction: the opening print is matched in the auction (the uncross), not by an aggressor, so it is neither a buy nor a sell. An **opening auction print** (`openingAuction` in `src/orderflow.ts`) is a print that
+
+- has no side (no flag, or a `type` other than 0 and 1: a print with a flag keeps its side, the rule never overrides one),
+- has the exchange time of the trading day's first print: the first print the feed received at or after the trading-day start (17:00 America/Chicago, `tradingDayStart`); every sideless print at that same exchange time is one,
+- was received while the trade feed was live from the trading-day start on (the current live interval opened at or before it and is still up), so the feed knows it is the first,
+- has a usable exchange timestamp (and the first print's was usable too).
+
+No time bound: a delayed open is still the open (in the MarketTick NQ history of 2024 the opening print came 10 ms to 343 s after 18:00 ET). It counts in `volume`, `trades`, `vwap`, `high`, `low` and `maxPrint`, like any print, and in `auctionVolume`, not in `sidelessVolume`: it is not a gap, so it does not make its minute incomplete, and it is in none of `bv`, `sv`, `delta`, `cumDelta`, the large-print volumes, the footprint, `poc` or the stacked runs. Any other sideless print still makes its minute incomplete. A feed that was not live from the trading-day start (subscribed or reconnected later) never calls a print the opening print, nor does a print received while the feed is down. Whether the live hub flags the opening print is unverified: if it does, it has a side and this rule does not apply. (The mapping comes from the ProjectX docs and is unverified against real pushes; see the README.)
 
 ## The L2 book (live)
 
@@ -75,7 +86,8 @@ Each row of `get_order_flow` (and each recorded JSONL row) is one UTC minute:
 | `ofiQuote` | Sum of the Cont-Kukanov-Stoikov event OFI (below) of the L1 events stamped in the minute | the book had no valid, sized state at any time in the minute and no OFI event fell in it |
 | `bookImbalance` | Time-weighted mean of the top-5 book imbalance (below) over the time in the minute it was defined | it was never defined during the minute |
 | `badTimestamps` | Prints in the minute with an unusable exchange timestamp | never |
-| `sidelessVolume` | Volume of prints with no flag side | never |
+| `sidelessVolume` | Volume of prints with no flag side, opening auction prints excepted | never |
+| `auctionVolume` | Volume of opening auction prints ([above](#the-opening-auction-print)); the field is present only when above 0 | absent when 0 |
 | `complete` | See [Completeness](#completeness) | never |
 | `cumDelta` | Session cumulative delta through this minute (below) | see below |
 | `source` | `live` or `recorded` | never |
@@ -111,7 +123,7 @@ A minute is `complete` only when all of these hold (`minuteComplete`, `tradeFeed
 2. **Settled:** with `graceMs` = 2 s + the positive median print delay (receive − exchange, at most 10 s more) and `settleMs` = 10 s + that delay (at most 20 s), the settle point is end + `graceMs` once a trade message arrived after that, else end + `settleMs`. Receive time must have passed it.
 3. **Alive:** a hub message for the contract arrived at or after the settle point, and no gap between messages longer than 10 s (`SILENCE_LIMIT_MS`) touches [start, settle point]. A clock jump (sleep, stall) is a disconnect from the last message.
 4. **The trade feed agrees with the quote feed** (quote samples bucketed by receive time): the quote's session `volume` did not rise by more than the printed volume + the allowed carry-in + max(2 contracts, 2 %). A minute with no print needs that volume known and flat (after the lag window) and no unexplained `lastPrice` change. The previous minute's shortfall may explain quote volume received within the lag window after the boundary (max(1 s, median delay), at most 5 s), one minute back, within one live interval. A contradicted minute counts in `coverage.live.tradeFeedMismatch`.
-5. **Clean prints:** `badTimestamps = 0` and `sidelessVolume = 0`.
+5. **Clean prints:** `badTimestamps = 0` and `sidelessVolume = 0` (an opening auction print is in `auctionVolume`, not `sidelessVolume`).
 
 Once decided, a minute's verdict is frozen. Only complete minutes are recorded. When recorded and live rows exist for the same minute, a complete recorded row replaces an incomplete live one and a complete live row is kept (`mergeRecords`).
 
@@ -189,7 +201,7 @@ incomplete). A level the `Book` prunes past `MAX_BOOK_LEVELS` is recorded as a r
   message came within 10 s of `asOf`; the median print delay is at most 2 s (live only: history has no receive time);
   the trade subscription's live interval covers `[min(since, asOf - 60 s), asOf]`; the book was
   valid from before `since` and no reset or disconnect came after `since`; neither history dropped anything the window
-  needs; no print in a band lacked a side. `note` lists what failed.
+  needs; no print in a band lacked a side, an opening auction print excepted (it is in no side's values). `note` lists what failed.
 - **Golden vector** `level-flow.json`; the words `vectors/config/level-fields.json` (schema
   `projectx-level-fields-vector/1`). backtester-mcp reproduces both.
 
@@ -206,6 +218,7 @@ backtester-mcp's job is to approximate these live behaviours from MarketTick dat
 | A full price-keyed book from `GatewayDepth` DomTypes, top 5 levels | L1 touch + L2 `depth` = rank among non-empty levels behind the touch (MBP-10), add/update/remove | Keep the book keyed by price, level 1 from L1, levels behind from L2 (strictly outside the touch); take the top 5. |
 | L2 always present while subscribed | An L2 gap of about 40 days (2024-08..2024-11) | `bookImbalance` null there (and `ofiQuote` too, if it is built from the book). |
 | Completeness from subscription, settle, silence and the quote-volume cross-check | No subscription or quote-volume feed | Use its own coverage facts: data present, file gaps, the roll mask; keep rule 5 (no bad timestamps, no sideless volume). |
+| The opening auction print: the trading day's first print, sideless, from a feed live since 17:00 CT | No flag, so the first print of a session has no side to infer (no earlier quote or trade): it is sideless | Apply the same rule to the inferred sides, anchored on 17:00 CT (18:00 ET), never on a file boundary or a reset at 00:00 ET; the data present from the session's start stands for "live from the trading-day start". |
 | One contract per expiry; the recorder switches at the trading-day start when the active contract changes | Continuous NQ files; the roll at 00:00 ET on roll Mondays | Mask the roll; keep the session start at 17:00 CT (18:00 ET). Files are cut at 00:00 ET: stitch them. |
 | Raw prices | Possibly back-adjusted bar prices | Apply the offset to price fields only (`vwap`, `high`, `low`, footprint prices), never to volumes or OFI. |
 | MNQ bars carry NQ (`ENQ`) flow; MES bars carry ES (`EP`) flow | NQ only | Use NQ flow for MNQ, as live does. |
@@ -228,6 +241,7 @@ The words cover sixteen fields, including `flow.ofiQuote` (owner-approved 2026-1
 | `rth-reads.json` | `get_bars` `rthCvd` around 08:30 and 15:00 America/Chicago on a CDT (2026-10-13) and a CST (2026-12-01) trading day: ends at 08:30 (null), from 08:30, straddles 08:30 (an hour from 08:00 and a 3-minute bar from 08:28 count from 08:30), ends exactly at 15:00 (the full regular-session sum), straddles or starts at 15:00 (null); `cvd` null (the feed starts mid-session); `poc` and `stacked*` at tick 0.25 |
 | `level-flow.json` | `get_level_flow` at a support approached from above: volume at and near the price, progress, resting size, added/pulled/refilled, a NewBestBid sweep, the largest print, 30 s and 60 s delta, the baselines and ratios; an off-grid price, the micro, a window ending before now (book rebuilt at `asOf`), band 0, a window before the subscription (incomplete) |
 | `bars-and-session.json` | Cumulative delta from the 17:00 CT session start, `get_footprint`, `get_bars` with `includeOrderFlow`: MNQ → NQ; 5-minute bars with 2- and 3-bar windows; bar `ofiQuote` and the plain mean of minute `bookImbalance` (minutes with unequal defined time); a quiet complete 1-minute bar (vwap and ofiTrade null); a window reaching before the first returned bar; hour bars |
+| `opening-auction.json` | The opening auction print from a feed live before 17:00 CT: two sideless prints at the trading day's first print time (in `volume` and `auctionVolume`, not in `bv`/`sv`), the minute complete, `cumDelta` and bar `cvd` from 17:00 CT, `get_level_flow` at the opening price complete; a later sideless print (incomplete, `cumDelta` null from it); a second contract subscribed after 17:00 CT whose first sideless print stays sideless (incomplete) |
 | `stacked-runs.json` | `get_bars` `stackedBuyVolume`/`stackedSellVolume`, their VsNormal and `normalMinutes`: a heavy minute of the previous session (never counted), then six baseline minutes of 80 to 130 contracts from the 17:00 CT start, a 10:1 on 10 contracts (0.1, against the even-count median 105), a 3:1 two-level run on 300 a level (600, 6), a sell run on 120 (1.14), no run (0 and 0), a bar with under 5 baseline minutes (ratio null), an incomplete bar (all null), and a 5-minute MNQ bar (NQ's flow; the run volume per bar minute: 0.6 and 0.24) |
 
 ### Format (`schema: "projectx-orderflow-vector/1"`)
