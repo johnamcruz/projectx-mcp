@@ -1045,9 +1045,18 @@ export function sessionVolumeNormals(byMinute: ReadonlyMap<number, MinuteRecord>
   const sorted: number[] = [];
   let session = NaN;
   let cursor = NaN;
+  // The session starts on a whole UTC hour (17:00 CT), so a minute's session is the same for its whole UTC hour: one
+  // tradingDayStart (an Intl lookup) per hour, not per bar (as cumulativeDeltas does).
+  const sessionByHour = new Map<number, number>();
+  const sessionOf = (t: number) => {
+    const h = Math.floor(t / 3600_000);
+    let x = sessionByHour.get(h);
+    if (x === undefined) sessionByHour.set(h, (x = tradingDayStart(new Date(t)).getTime()));
+    return x;
+  };
   for (const start of new Set(starts)) if (!Number.isFinite(start)) out.set(start, null);
   for (const start of [...new Set(starts)].filter(Number.isFinite).sort((x, y) => x - y)) {
-    const s = tradingDayStart(new Date(start + (barMinutes - 1) * MINUTE_MS)).getTime();
+    const s = sessionOf(start + (barMinutes - 1) * MINUTE_MS);
     if (s > start) {
       // The bar spans its last minute's session start: no minute of that session comes before it.
       out.set(start, null);

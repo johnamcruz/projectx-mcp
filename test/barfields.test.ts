@@ -43,11 +43,11 @@ const designed = (n: number | string) => ({
   "flow.poc": { meaning: "Price with the most traded volume in this bar (ties go to the price nearest the bar's vwap, then the lower). Null when the bar is not complete or its per-price volume is unavailable." },
   "flow.stackedBuy": { meaning: "Longest run of consecutive price levels in this bar where buy aggression is at least 3x the sell aggression one tick below (buyers pressing); 0 = none. Prices in stackedBuyLow/High. Null when unavailable." },
   "flow.stackedSell": { meaning: "Longest run of consecutive price levels in this bar where sell aggression is at least 3x the buy aggression one tick above (sellers pressing); 0 = none. Prices in stackedSellLow/High. Null when unavailable." },
-  "flow.stackedBuyVolume": { meaning: "Contracts bought by aggressive buyers (lifting the offer) across the price levels of this bar's stackedBuy run: the run's absolute size. 0 when there is no run. Null when stackedBuy is null." },
-  "flow.stackedBuyVsNormal": { meaning: "stackedBuyVolume per bar minute over the median volume of this session's complete minutes with trades before the bar (2 decimals): 1 = a normal minute's volume. Null under 5 such minutes (normalMinutes) or for an old bar." },
-  "flow.stackedSellVolume": { meaning: "Contracts sold by aggressive sellers (hitting the bid) across the price levels of this bar's stackedSell run: the run's absolute size. 0 when there is no run. Null when stackedSell is null." },
-  "flow.stackedSellVsNormal": { meaning: "stackedSellVolume per bar minute over the median volume of this session's complete minutes with trades before the bar (2 decimals): 1 = a normal minute's volume. Null under 5 such minutes (normalMinutes) or for an old bar." },
-  "flow.normalMinutes": { meaning: "How many complete minutes with trades in this session (from 17:00 CT) before this bar the VsNormal baseline is the median of: a small count = a thin or partial sample. Null when there is no baseline." },
+  "flow.stackedBuyVolume": { meaning: "Contracts bought by aggressive buyers (lifting the offer) across the price levels of this bar's stackedBuy run: the run's absolute size. 0 when there is no run. Null when stackedBuy is null. A micro's bar counts its full-size contract's." },
+  "flow.stackedBuyVsNormal": { meaning: "stackedBuyVolume per bar minute over the session's median volume per minute before the bar (2 decimals): 1 = a normal minute. Null under 5 baseline minutes, for a bar spanning 17:00 CT, past the 4-day reach, or after a failed or cut session read." },
+  "flow.stackedSellVolume": { meaning: "Contracts sold by aggressive sellers (hitting the bid) across the price levels of this bar's stackedSell run: the run's absolute size. 0 when there is no run. Null when stackedSell is null. A micro's bar counts its full-size contract's." },
+  "flow.stackedSellVsNormal": { meaning: "stackedSellVolume per bar minute over the session's median volume per minute before the bar (2 decimals): 1 = a normal minute. Null under 5 baseline minutes, for a bar spanning 17:00 CT, past the 4-day reach, or after a failed or cut session read." },
+  "flow.normalMinutes": { meaning: "Minutes the VsNormal median is of: complete minutes with trades this session before the bar. Compare with the minutes since 17:00 CT: far fewer = a partial sample (e.g. a feed that started late). 0 = none yet; null = no baseline." },
 });
 
 const config = (env: Record<string, string> = {}) => loadConfig({ PROJECTX_USERNAME: "u", PROJECTX_API_KEY: "k", ...env });
@@ -58,7 +58,7 @@ describe("barFields", () => {
     expect(barFields(10)).toEqual(designed(10));
     expect(publicConfig(config()).barFields).toEqual(designed(10));
     // The lengths the review measured with the threshold at 10.
-    expect(Object.values(barFields(10)).map((e) => e.meaning.length)).toEqual([173, 237, 232, 204, 206, 182, 247, 236, 150, 151, 134, 190, 221, 189, 222, 199]);
+    expect(Object.values(barFields(10)).map((e) => e.meaning.length)).toEqual([173, 237, 232, 204, 206, 182, 247, 236, 150, 151, 134, 237, 246, 236, 247, 229]);
   });
 
   it("are in the order the harness prints them, most important first", async () => {

@@ -404,3 +404,24 @@ describe("sessionVolumeNormals (one pass) equals levelNormal over each bar's ses
     }
   });
 });
+
+describe("sessionVolumeNormals reads the session start once per UTC hour", () => {
+  it("serves 20,000 one-minute bars across the DST change in well under a second, with the values of one start at a time", () => {
+    // 2026-10-26 to 2026-11-09: the 2026-11-01 change from CDT to CST falls inside; the session start (17:00 CT) is on a whole UTC hour either side.
+    const from = Date.UTC(2026, 9, 26, 22, 0);
+    const recs = new Map<number, MinuteRecord>();
+    for (let k = 0; k < 20_000; k++) if (k % 7) recs.set(from + k * MIN, rec(from + k * MIN, [[100, 1 + (k % 13), "buy"]]));
+    const starts = Array.from({ length: 20_000 }, (_, k) => from + k * MIN);
+    const t0 = performance.now();
+    const got = sessionVolumeNormals(recs, starts, 60);
+    const ms = performance.now() - t0;
+    // One Intl lookup per start took about 1.8 s here; once per hour takes a few tens of ms.
+    expect(ms).toBeLessThan(600);
+    for (let k = 0; k < 20_000; k += 997) expect(got.get(starts[k]), new Date(starts[k]).toISOString()).toEqual(sessionVolumeNormal(recs, starts[k], 60));
+    // Both sides of the change: the session start moved from 22:00Z to 23:00Z.
+    const before = Date.UTC(2026, 9, 30, 23, 30);
+    const after = Date.UTC(2026, 10, 3, 23, 30);
+    expect(got.get(before)?.minutes).toBeGreaterThan(0);
+    expect(got.get(after)?.minutes).toBeGreaterThan(0);
+  });
+});
