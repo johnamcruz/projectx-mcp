@@ -1040,11 +1040,18 @@ export interface BarReads {
   stackedSellVsNormal: number | null;
   /** How many minutes the VsNormal baseline is the median of (SessionNormal.minutes); null when there is no baseline. */
   normalMinutes: number | null;
+  /** The smallest askVolume(P) / bidVolume(P - 1 tick) over the stackedBuy run's levels, rounded down to 2 decimals; null with no run. */
+  stackedBuyMinRatio: number | null;
+  /** The smallest bidVolume(P) / askVolume(P + 1 tick) over the stackedSell run's levels, rounded down to 2 decimals; null with no run. */
+  stackedSellMinRatio: number | null;
+  /** The bar's volume over the mean volume of the RECENT_BARS spans just before it (recentVolumeSums), rounded down to 2 decimals. */
+  volumeVsRecent: number | null;
 }
 
 export const EMPTY_BAR_READS: Readonly<BarReads> = Object.freeze({
   cvd: null, rthCvd: null, poc: null, stackedBuy: null, stackedBuyLow: null, stackedBuyHigh: null, stackedSell: null, stackedSellLow: null, stackedSellHigh: null,
   stackedBuyVolume: null, stackedBuyVsNormal: null, stackedSellVolume: null, stackedSellVsNormal: null, normalMinutes: null,
+  stackedBuyMinRatio: null, stackedSellMinRatio: null, volumeVsRecent: null,
 });
 
 /** The longest run of consecutive ticks among the flagged levels (the higher run on a tie): {length, low, high}. */
@@ -1137,6 +1144,71 @@ export function sessionVolumeNormals(byMinute: ReadonlyMap<number, MinuteRecord>
 const ratio2 = (value: number | null, base: number | null) => (value === null || base === null || !(base > 0) ? null : Math.round((value / base) * 100) / 100);
 
 /**
+ * num / den rounded down to 2 decimals (null when den is not above 0), so a threshold read on it is never passed by
+ * rounding up: 3.996 is 3.99. Computed as floor(100 * num / den) / 100: whole-contract volumes divide exactly.
+ */
+const floorRatio2 = (num: number, den: number) => (den > 0 ? Math.floor((100 * num) / den) / 100 : null);
+
+/** Bars of the same size before a bar that flow.volumeVsRecent compares it with (the order-flow book's last 10 candles). */
+export const RECENT_BARS = 10;
+
+/** The longest session from one 17:00 CT start to the next: 25 h, the day the clocks fall back. */
+const LONGEST_SESSION_MS = 25 * 3600_000;
+
+/**
+ * How many spans of `barMinutes` before the first bar get_bars reads for volumeVsRecent: RECENT_BARS, or 0 when that
+ * many spans and the bar itself are longer than any session, so no bar of that size can have them all in its session
+ * (bars over 136 minutes: volumeVsRecent is always null for them, and reading them would be pure cost).
+ */
+export function recentSpansRead(barMinutes: number, n = RECENT_BARS): number {
+  return (n + 1) * barMinutes * MINUTE_MS <= LONGEST_SESSION_MS ? n : 0;
+}
+
+/**
+ * For each bar start, the summed volume of the `n` spans of `barMinutes` just before it (start - k * span for k = 1..n,
+ * whether or not a bar exists there; flowWindow's spans), for flow.volumeVsRecent. Null unless every one of those spans
+ * is complete (`spanFlow`, which callers memoize from barFlow) and starts at or after the 17:00 CT start of the session of
+ * the bar's last minute: no span of the previous session counts, so a bar has a value from its session's n-th bar on.
+ * Null for a start that is not finite, and for every start when n spans are longer than any session (recentSpansRead).
+ * The session start is looked up once per session: every UTC hour of a session found is kept (17:00 CT is always on a
+ * UTC hour), so many bars cost about one lookup a day, not one each, in any order.
+ */
+export function recentVolumeSums(spanFlow: (start: number) => BarFlow, starts: readonly number[], barMinutes: number, n = RECENT_BARS): Map<number, number | null> {
+  const out = new Map<number, number | null>();
+  const span = barMinutes * MINUTE_MS;
+  // The last session found, [from, to): tradingDayStart is the latest 17:00 CT, so every t inside has that start.
+  let from = NaN;
+  let to = NaN;
+  const byHour = new Map<number, number>();
+  const sessionOf = (t: number) => {
+    if (t >= from && t < to) return from;
+    const h = Math.floor(t / 3600_000);
+    const known = byHour.get(h);
+    if (known !== undefined) return known;
+    from = tradingDayStart(new Date(t)).getTime();
+    to = tradingDayStart(new Date(from + 30 * 3600_000)).getTime();
+    for (let x = from; x < to; x += 3600_000) byHour.set(Math.floor(x / 3600_000), from);
+    return from;
+  };
+  const possible = recentSpansRead(barMinutes, n) > 0;
+  for (const start of starts) {
+    if (out.has(start)) continue;
+    if (!possible || !Number.isFinite(start)) {
+      out.set(start, null);
+      continue;
+    }
+    let sum: number | null = 0;
+    for (let k = 1; k <= n && sum !== null; k++) {
+      const f = spanFlow(start - k * span);
+      sum = f.complete && f.volume !== null ? sum + f.volume : null;
+    }
+    // The session check last: it is the costly part (a time-zone lookup), and most starts are settled before it.
+    out.set(start, sum !== null && start - n * span >= sessionOf(start + span - MINUTE_MS) ? sum : null);
+  }
+  return out;
+}
+
+/**
  * The reads for the complete bar [start, start + minutes): cvd and rthCvd from the session maps, poc and the stacked
  * imbalances from the minutes' per-price records (the footprint's levels at FOOTPRINT_IMBALANCE_RATIO). Footprint
  * fields are null when any minute's per-price volume does not add up to its sided volume (data unavailable), and the
@@ -1156,16 +1228,22 @@ export function barReads(
   rth: { open: number; close: number } | null,
   /** The session's normal before the bar (sessionVolumeNormal); null when there is none. */
   normal: SessionNormal | null = null,
+  /** The summed volume of the RECENT_BARS spans before the bar (recentVolumeSums); null when it is unknown. */
+  recentSum: number | null = null,
 ): BarReads {
   const last = start + (minutes - 1) * MINUTE_MS;
   const end = start + minutes * MINUTE_MS;
+  const records = Array.from({ length: minutes }, (_, k) => byMinute.get(start + k * MINUTE_MS));
+  // The bar's volume (barFlow's): it needs no footprint, so it is set before the per-price checks below.
+  const volume = records.every((r) => r?.complete) ? records.reduce((v, r) => v + r!.volume, 0) : null;
   const reads: BarReads = {
     ...EMPTY_BAR_READS,
     cvd: cvd.get(last) ?? null,
     rthCvd: !rth || end <= rth.open || end > rth.close ? null : (rthCvd.get(last) ?? null),
     normalMinutes: normal ? normal.minutes : null,
+    // volume / (recentSum / RECENT_BARS), as RECENT_BARS * volume / recentSum.
+    volumeVsRecent: volume === null || recentSum === null ? null : floorRatio2(RECENT_BARS * volume, recentSum),
   };
-  const records = Array.from({ length: minutes }, (_, k) => byMinute.get(start + k * MINUTE_MS));
   const available = records.every((r) => {
     if (!r) return false;
     let sided = 0;
@@ -1193,6 +1271,22 @@ export function barReads(
   };
   const buyVolume = runVolume(buy, "askVolume");
   const sellVolume = runVolume(sell, "bidVolume");
+  // The run's smallest ratio, by the flag's own diagonal comparison: a buy level's askVolume over the bidVolume one tick
+  // below, a sell level's bidVolume over the askVolume one tick above. Every level of a run is flagged, so each
+  // denominator is above 0 (a level with none is never flagged); null all the same if one is not.
+  const byIdx = new Map(fp.levels.map((l) => [Math.round(l.price / tick), l]));
+  const runMinRatio = (run: { low: number | null; high: number | null }, side: "buy" | "sell") => {
+    if (run.low === null || run.high === null) return null;
+    let min: number | null = null;
+    for (let idx = Math.round(run.low / tick); idx <= Math.round(run.high / tick); idx++) {
+      const num = side === "buy" ? byIdx.get(idx)?.askVolume : byIdx.get(idx)?.bidVolume;
+      const den = side === "buy" ? byIdx.get(idx - 1)?.bidVolume : byIdx.get(idx + 1)?.askVolume;
+      const r = num === undefined || den === undefined ? null : floorRatio2(num, den);
+      if (r === null) return null;
+      if (min === null || r < min) min = r;
+    }
+    return min;
+  };
   return {
     ...reads,
     stackedBuy: buy.length,
@@ -1205,5 +1299,7 @@ export function barReads(
     stackedBuyVsNormal: ratio2(buyVolume / minutes, normal?.volumePerMin ?? null),
     stackedSellVolume: sellVolume,
     stackedSellVsNormal: ratio2(sellVolume / minutes, normal?.volumePerMin ?? null),
+    stackedBuyMinRatio: runMinRatio(buy, "buy"),
+    stackedSellMinRatio: runMinRatio(sell, "sell"),
   };
 }

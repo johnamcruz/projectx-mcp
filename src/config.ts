@@ -1,6 +1,6 @@
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { FOOTPRINT_IMBALANCE_RATIO } from "./orderflow.js";
+import { FOOTPRINT_IMBALANCE_RATIO, RECENT_BARS } from "./orderflow.js";
 
 export interface Config {
   username: string;
@@ -160,6 +160,10 @@ export function barFields(largePrint: number): Record<string, BarFieldEntry> {
     `Contracts ${what} across the price levels of this bar's stacked${Side(s)} run: the run's absolute size. 0 when there is no run. Null when stacked${Side(s)} is null. A micro's bar counts its full-size contract's.`;
   const runVsNormal = (s: "buy" | "sell") =>
     `stacked${Side(s)}Volume per bar minute over the session's median volume per minute before the bar (2 decimals): 1 = a normal minute. Null under 5 baseline minutes, for a bar spanning 17:00 CT, past the 4-day reach, or after a failed or cut session read.`;
+  const zone = (s: "buy" | "sell", end: "Low" | "High") =>
+    `${end === "Low" ? "Lowest" : "Highest"} price of this bar's stacked${Side(s)} run; stacked${Side(s)}Low to stacked${Side(s)}High is the run's price zone (every level in it ${s === "buy" ? "buyers" : "sellers"} pressing). Null when stacked${Side(s)} is 0 or null.`;
+  const minRatio = (s: "buy" | "sell") =>
+    `Smallest ratio across the stacked${Side(s)} run's levels of ${s} aggression to the ${s === "buy" ? "sell aggression one tick below" : "buy aggression one tick above"}, rounded down to 2 decimals: 4 = every level at least 4:1. Null when stacked${Side(s)} is 0 or null; a level with no ${s === "buy" ? "sell below" : "buy above"} is never in a run.`;
   return {
     "flow.delta": {
       meaning: "Buyer-initiated minus seller-initiated traded volume in this bar, in contracts: positive = buyers were the aggressors, negative = sellers. Null when the bar is not complete.",
@@ -200,6 +204,15 @@ export function barFields(largePrint: number): Record<string, BarFieldEntry> {
     "flow.normalMinutes": {
       meaning:
         "Minutes the VsNormal median is of: complete minutes with trades this session before the bar. Compare with the minutes since 17:00 CT: far fewer = a partial sample (e.g. a feed that started late). 0 = none yet; null = no baseline.",
+    },
+    "flow.stackedBuyLow": { meaning: zone("buy", "Low") },
+    "flow.stackedBuyHigh": { meaning: zone("buy", "High") },
+    "flow.stackedSellLow": { meaning: zone("sell", "Low") },
+    "flow.stackedSellHigh": { meaning: zone("sell", "High") },
+    "flow.stackedBuyMinRatio": { meaning: minRatio("buy") },
+    "flow.stackedSellMinRatio": { meaning: minRatio("sell") },
+    "flow.volumeVsRecent": {
+      meaning: `This bar's flow.volume over the mean volume of the ${RECENT_BARS} same-size bar spans before it, rounded down to 2 decimals: 1.5 = 150%. Null unless all ${RECENT_BARS} are complete and in this bar's session (from 17:00 CT). A micro's bar counts its full-size contract's.`,
     },
   };
 }
