@@ -212,7 +212,7 @@ export function barFields(largePrint: number): Record<string, BarFieldEntry> {
     "flow.stackedBuyMinRatio": { meaning: minRatio("buy") },
     "flow.stackedSellMinRatio": { meaning: minRatio("sell") },
     "flow.volumeVsRecent": {
-      meaning: `This bar's flow.volume over the mean flow.volume of the ${RECENT_BARS} same-size bars before it, rounded down to 2 decimals: 1.5 = 150%. Null unless all ${RECENT_BARS} are complete and in this bar's session (from 17:00 CT). A micro's bar counts its full-size contract's.`,
+      meaning: `This bar's flow.volume over the mean volume of the ${RECENT_BARS} same-size bar spans before it, rounded down to 2 decimals: 1.5 = 150%. Null unless all ${RECENT_BARS} are complete and in this bar's session (from 17:00 CT). A micro's bar counts its full-size contract's.`,
     },
   };
 }

@@ -1152,13 +1152,26 @@ const floorRatio2 = (num: number, den: number) => (den > 0 ? Math.floor((100 * n
 /** Bars of the same size before a bar that flow.volumeVsRecent compares it with (the order-flow book's last 10 candles). */
 export const RECENT_BARS = 10;
 
+/** The longest session from one 17:00 CT start to the next: 25 h, the day the clocks fall back. */
+const LONGEST_SESSION_MS = 25 * 3600_000;
+
+/**
+ * How many spans of `barMinutes` before the first bar get_bars reads for volumeVsRecent: RECENT_BARS, or 0 when that
+ * many spans and the bar itself are longer than any session, so no bar of that size can have them all in its session
+ * (bars over 136 minutes: volumeVsRecent is always null for them, and reading them would be pure cost).
+ */
+export function recentSpansRead(barMinutes: number, n = RECENT_BARS): number {
+  return (n + 1) * barMinutes * MINUTE_MS <= LONGEST_SESSION_MS ? n : 0;
+}
+
 /**
  * For each bar start, the summed volume of the `n` spans of `barMinutes` just before it (start - k * span for k = 1..n,
  * whether or not a bar exists there; flowWindow's spans), for flow.volumeVsRecent. Null unless every one of those spans
  * is complete (`spanFlow`, which callers memoize from barFlow) and starts at or after the 17:00 CT start of the session of
  * the bar's last minute: no span of the previous session counts, so a bar has a value from its session's n-th bar on.
- * Null for a start that is not finite. The session start is looked up once per session (a start inside the last one
- * found reuses it), so many hour bars cost one lookup a day, not one each.
+ * Null for a start that is not finite, and for every start when n spans are longer than any session (recentSpansRead).
+ * The session start is looked up once per session (a start inside the last one found reuses it, others are kept by
+ * UTC hour), so many hour bars cost about one lookup a day, not one each, in any order.
  */
 export function recentVolumeSums(spanFlow: (start: number) => BarFlow, starts: readonly number[], barMinutes: number, n = RECENT_BARS): Map<number, number | null> {
   const out = new Map<number, number | null>();
@@ -1166,16 +1179,21 @@ export function recentVolumeSums(spanFlow: (start: number) => BarFlow, starts: r
   // The last session found, [from, to): tradingDayStart is the latest 17:00 CT, so every t inside has that start.
   let from = NaN;
   let to = NaN;
+  const byHour = new Map<number, number>();
   const sessionOf = (t: number) => {
-    if (!(t >= from && t < to)) {
-      from = tradingDayStart(new Date(t)).getTime();
-      to = tradingDayStart(new Date(from + 30 * 3600_000)).getTime();
-    }
+    if (t >= from && t < to) return from;
+    const h = Math.floor(t / 3600_000);
+    const known = byHour.get(h);
+    if (known !== undefined) return known;
+    from = tradingDayStart(new Date(t)).getTime();
+    to = tradingDayStart(new Date(from + 30 * 3600_000)).getTime();
+    byHour.set(h, from);
     return from;
   };
+  const possible = recentSpansRead(barMinutes, n) > 0;
   for (const start of starts) {
     if (out.has(start)) continue;
-    if (!Number.isFinite(start)) {
+    if (!possible || !Number.isFinite(start)) {
       out.set(start, null);
       continue;
     }

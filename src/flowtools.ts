@@ -14,9 +14,9 @@ import {
   EMPTY_BAR_FLOW,
   EMPTY_BAR_READS,
   FOOTPRINT_IMBALANCE_RATIO,
-  RECENT_BARS,
   barReads,
   rthCumulativeDeltas,
+  recentSpansRead,
   recentVolumeSums,
   sessionVolumeNormals,
   type SessionNormal,
@@ -150,8 +150,8 @@ async function withFlow<B extends { t: string }>(
   const starts = bars.map((b) => Date.parse(b.t)).filter(Number.isFinite);
   if (!starts.length) return plain("No bar has a usable time.");
   const deepest = Math.max(1, ...windows);
-  // Back far enough for the deepest window and for the RECENT_BARS spans before the first bar (volumeVsRecent).
-  const from = Math.min(...starts) - Math.max(deepest - 1, RECENT_BARS) * span;
+  // Back far enough for the deepest window and for the RECENT_BARS spans before the first bar (volumeVsRecent; none for bars too long to have them).
+  const from = Math.min(...starts) - Math.max(deepest - 1, recentSpansRead(minutes)) * span;
   const to = Math.max(...starts) + span - MINUTE_MS;
   const { byMinute, recorded } = await mergedMinutes(d, flow, source, from, to);
   const memo = new Map<number, BarFlow>();

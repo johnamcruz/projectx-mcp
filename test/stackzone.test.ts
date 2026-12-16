@@ -7,6 +7,7 @@ import {
   MINUTE_MS,
   RECENT_BARS,
   addPrint,
+  recentSpansRead,
   barFlow,
   barReads,
   footprintBar,
@@ -153,7 +154,8 @@ describe("recentVolumeSums: the volume of the RECENT_BARS spans just before a ba
 
   it("never reaches into the previous session: a bar needs 10 spans after 17:00 CT", () => {
     // Complete minutes on both sides of 17:00 CT (no halt here): the bar at 17:09 has only 9 spans of its session.
-    const m = minutes(range(START - 30 * MIN, 60));
+    // From 16:00 CT, so the bar spanning 17:00 CT below has every minute of its 10 spans: it is null by the session rule alone.
+    const m = minutes(range(START - 60 * MIN, 90));
     const r = sums(m, [START + 9 * MIN, START + 10 * MIN, START - 5 * MIN], 1);
     expect(r.get(START + 9 * MIN)).toBeNull();
     expect(r.get(START + 10 * MIN)).toBe(100);
@@ -161,6 +163,8 @@ describe("recentVolumeSums: the volume of the RECENT_BARS spans just before a ba
     expect(r.get(START - 5 * MIN)).toBe(100);
     // A bar spanning 17:00 CT (16:58 to 17:03) belongs to the new session, which starts inside it: null.
     expect(sums(m, [START - 2 * MIN], 5).get(START - 2 * MIN)).toBeNull();
+    // The same start as a 2-minute bar ends at 16:59 CT: its own session's 10 spans (20 minutes of 10) count.
+    expect(sums(m, [START - 2 * MIN], 2).get(START - 2 * MIN)).toBe(200);
   });
 
   it("is null for a start that is not finite", () => {
@@ -270,6 +274,17 @@ describe("barFields words", () => {
   });
 });
 
+describe("bars too long for 10 spans in one session", () => {
+  it("read no extra spans and have no volumeVsRecent (over 136 minutes: the bar and its 10 spans exceed the 25 h fall-back session)", () => {
+    expect([recentSpansRead(1), recentSpansRead(60), recentSpansRead(120), recentSpansRead(136), recentSpansRead(137), recentSpansRead(180), recentSpansRead(240)]).toEqual([10, 10, 10, 10, 0, 0, 0]);
+    const flow = (_s: number) => ({ ...barFlow(new Map(), 0, 1, 10), complete: true, volume: 1 });
+    const starts = Array.from({ length: 200 }, (_, k) => START + k * 3 * 3600_000);
+    expect([...recentVolumeSums(flow, starts, 180).values()].every((v) => v === null)).toBe(true);
+    // 2-hour bars still can: the bar from 15:00 CT has its 10 spans from 19:00 CT the evening before, in its session.
+    expect(recentVolumeSums(flow, [START + 22 * 3600_000], 120).get(START + 22 * 3600_000)).toBe(10);
+  });
+});
+
 describe("recentVolumeSums looks the session start up once per session", () => {
   it("serves 20,000 complete hour bars across the DST change quickly, with the values of one start at a time", () => {
     const H = 3600_000;
@@ -279,7 +294,14 @@ describe("recentVolumeSums looks the session start up once per session", () => {
     const starts = Array.from({ length: 20_000 }, (_, k) => first + k * H);
     const t0 = performance.now();
     const all = recentVolumeSums(flow, starts, 60);
-    expect(performance.now() - t0).toBeLessThan(600);
+    // About 400 ms unloaded; the bound only catches a lookup per bar (several seconds).
+    expect(performance.now() - t0).toBeLessThan(3000);
+    // In any order: shuffled starts reuse the lookups by hour.
+    const shuffled = starts.filter((_, k) => k % 2 === 0).concat(starts.filter((_, k) => k % 2).reverse());
+    const t1 = performance.now();
+    const again = recentVolumeSums(flow, shuffled, 60);
+    expect(performance.now() - t1).toBeLessThan(3000);
+    for (const t of starts) expect(again.get(t)).toBe(all.get(t));
     for (let k = 0; k < starts.length; k += 97) expect(all.get(starts[k])).toBe(recentVolumeSums(flow, [starts[k]], 60).get(starts[k]));
     // Around the 2026-11-01 change: 17:00 CDT is 22:00Z, 17:00 CST is 23:00Z. A bar at 08:00Z has 10 hours from 22:00Z
     // (CDT, Oct 31) and none from 23:00Z (CST, Nov 2).

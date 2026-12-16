@@ -54,7 +54,7 @@ const designed = (n: number | string) => ({
   "flow.stackedSellHigh": { meaning: "Highest price of this bar's stackedSell run; stackedSellLow to stackedSellHigh is the run's price zone (every level in it sellers pressing). Null when stackedSell is 0 or null." },
   "flow.stackedBuyMinRatio": { meaning: "Smallest ratio across the stackedBuy run's levels of buy aggression to the sell aggression one tick below, rounded down to 2 decimals: 4 = every level at least 4:1. Null when stackedBuy is 0 or null; a level with no sell below is never in a run." },
   "flow.stackedSellMinRatio": { meaning: "Smallest ratio across the stackedSell run's levels of sell aggression to the buy aggression one tick above, rounded down to 2 decimals: 4 = every level at least 4:1. Null when stackedSell is 0 or null; a level with no buy above is never in a run." },
-  "flow.volumeVsRecent": { meaning: "This bar's flow.volume over the mean flow.volume of the 10 same-size bars before it, rounded down to 2 decimals: 1.5 = 150%. Null unless all 10 are complete and in this bar's session (from 17:00 CT). A micro's bar counts its full-size contract's." },
+  "flow.volumeVsRecent": { meaning: "This bar's flow.volume over the mean volume of the 10 same-size bar spans before it, rounded down to 2 decimals: 1.5 = 150%. Null unless all 10 are complete and in this bar's session (from 17:00 CT). A micro's bar counts its full-size contract's." },
 });
 
 const config = (env: Record<string, string> = {}) => loadConfig({ PROJECTX_USERNAME: "u", PROJECTX_API_KEY: "k", ...env });

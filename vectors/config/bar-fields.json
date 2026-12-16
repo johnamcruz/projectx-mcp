@@ -80,7 +80,7 @@
      "meaning": "Smallest ratio across the stackedSell run's levels of sell aggression to the buy aggression one tick above, rounded down to 2 decimals: 4 = every level at least 4:1. Null when stackedSell is 0 or null; a level with no buy above is never in a run."
     },
     "flow.volumeVsRecent": {
-     "meaning": "This bar's flow.volume over the mean flow.volume of the 10 same-size bars before it, rounded down to 2 decimals: 1.5 = 150%. Null unless all 10 are complete and in this bar's session (from 17:00 CT). A micro's bar counts its full-size contract's."
+     "meaning": "This bar's flow.volume over the mean volume of the 10 same-size bar spans before it, rounded down to 2 decimals: 1.5 = 150%. Null unless all 10 are complete and in this bar's session (from 17:00 CT). A micro's bar counts its full-size contract's."
     }
    }
   },
@@ -161,7 +161,7 @@
      "meaning": "Smallest ratio across the stackedSell run's levels of sell aggression to the buy aggression one tick above, rounded down to 2 decimals: 4 = every level at least 4:1. Null when stackedSell is 0 or null; a level with no buy above is never in a run."
     },
     "flow.volumeVsRecent": {
-     "meaning": "This bar's flow.volume over the mean flow.volume of the 10 same-size bars before it, rounded down to 2 decimals: 1.5 = 150%. Null unless all 10 are complete and in this bar's session (from 17:00 CT). A micro's bar counts its full-size contract's."
+     "meaning": "This bar's flow.volume over the mean volume of the 10 same-size bar spans before it, rounded down to 2 decimals: 1.5 = 150%. Null unless all 10 are complete and in this bar's session (from 17:00 CT). A micro's bar counts its full-size contract's."
     }
    }
   }
