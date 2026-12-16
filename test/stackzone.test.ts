@@ -296,10 +296,17 @@ describe("recentVolumeSums looks the session start up once per session", () => {
     const all = recentVolumeSums(flow, starts, 60);
     // About 400 ms unloaded; the bound only catches a lookup per bar (several seconds).
     expect(performance.now() - t0).toBeLessThan(3000);
-    // In any order: shuffled starts reuse the lookups by hour.
-    const shuffled = starts.filter((_, k) => k % 2 === 0).concat(starts.filter((_, k) => k % 2).reverse());
+    // In any order: a seeded shuffle reuses the sessions found (kept by every UTC hour they cover).
+    let seed = 11;
+    const shuffled = [...starts];
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      seed = (seed * 1103515245 + 12345) % 2 ** 31;
+      const j = seed % (i + 1);
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
     const t1 = performance.now();
     const again = recentVolumeSums(flow, shuffled, 60);
+    // About 11 s with a lookup per bar (the cache removed).
     expect(performance.now() - t1).toBeLessThan(3000);
     for (const t of starts) expect(again.get(t)).toBe(all.get(t));
     for (let k = 0; k < starts.length; k += 97) expect(all.get(starts[k])).toBe(recentVolumeSums(flow, [starts[k]], 60).get(starts[k]));
