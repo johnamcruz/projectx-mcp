@@ -22,6 +22,7 @@ import {
   minuteDecided,
   newBucket,
   ofiEvent,
+  openingAuction,
   parseDepth,
   parseRecordLine,
   parseTimestamp,
@@ -32,13 +33,15 @@ import {
   rowOf,
   type L1Event,
   type MinuteRecord,
+  type Print,
+  type SessionOpen,
 } from "../src/orderflow.js";
 
 const T = Date.UTC(2026, 9, 12, 14, 30); // a minute start
 const iso = (t: number) => new Date(t).toISOString();
 
 function rec(t: number, o: Partial<MinuteRecord> = {}): MinuteRecord {
-  return { t, bv: 0, sv: 0, volume: 0, trades: 0, vwap: null, high: null, low: null, maxPrint: null, sizes: [], vap: [], ofiQuote: null, bookImbalance: null, badTimestamps: 0, sidelessVolume: 0, complete: true, source: "live", ...o };
+  return { t, bv: 0, sv: 0, volume: 0, trades: 0, vwap: null, high: null, low: null, maxPrint: null, sizes: [], vap: [], ofiQuote: null, bookImbalance: null, badTimestamps: 0, sidelessVolume: 0, auctionVolume: 0, complete: true, source: "live", ...o };
 }
 
 describe("payload parsing", () => {
@@ -460,5 +463,68 @@ describe("mergeRecords", () => {
     expect(m.get(T)).toMatchObject({ bv: 5, source: "recorded" });
     expect(m.get(T + MINUTE_MS)).toMatchObject({ bv: 2, source: "live" });
     expect(m.get(T - MINUTE_MS)).toMatchObject({ bv: 7, source: "recorded" });
+  });
+});
+
+describe("opening auction prints", () => {
+  /** 2026-10-12 17:00 America/Chicago (CDT): a trading-day start. */
+  const S = Date.UTC(2026, 9, 12, 22, 0);
+  const pr = (t: number, side: Print["side"], o: Partial<Print> = {}): Print => ({ t, price: 100, size: 19, side, ...o });
+  const live = () => true;
+  /** Feed the prints in order; returns which were opening auction prints. */
+  const run = (prints: Print[], liveFrom: (s: number) => boolean = live, open: SessionOpen | null = null) =>
+    prints.map((p) => {
+      const r = openingAuction(open, p, liveFrom);
+      open = r.open;
+      return r.auction;
+    });
+
+  it("the trading day's first print, sideless, and every sideless print at its exchange time", () => {
+    expect(run([pr(S + 70, null), pr(S + 70, null), pr(S + 71, null), pr(S + 80, "buy")])).toEqual([true, true, false, false]);
+    // A delayed open: the first print 87 s after 17:00 CT is still the opening print.
+    expect(run([pr(S + 87_140, null), pr(S + 87_140, null)])).toEqual([true, true]);
+    // The state of the previous trading day is replaced at the next one's first print.
+    expect(run([pr(S - 1_000, "sell"), pr(S - 500, null), pr(S + 70, null)])).toEqual([false, false, true]);
+    expect(run([pr(S + 70, null), pr(S + 24 * 3_600_000 + 50, null), pr(S + 24 * 3_600_000 + 60, null)])).toEqual([true, true, false]);
+  });
+
+  it("never overrides a flag, and never a later or an earlier trading day's sideless print", () => {
+    // The first print has a side: it keeps it, and the day has no opening auction print (not even at its time).
+    expect(run([pr(S + 70, "buy"), pr(S + 70, null), pr(S + 90, null)])).toEqual([false, false, false]);
+    expect(run([pr(S + 70, "sell"), pr(S + 90, null)])).toEqual([false, false]);
+    // A late print of the previous trading day changes nothing.
+    expect(run([pr(S + 70, null), pr(S - 10, null), pr(S + 70, null)])).toEqual([true, false, true]);
+  });
+
+  it("unknown without a feed live from the trading-day start, or with an unusable timestamp", () => {
+    expect(run([pr(S + 70, null), pr(S + 70, null)], (s) => s > S)).toEqual([false, false]);
+    expect(run([pr(S + 70, null, { badTimestamp: true }), pr(S + 70, null)])).toEqual([false, false]);
+    expect(run([pr(S + 70, null), pr(S + 70, null, { badTimestamp: true })])).toEqual([true, false]);
+    const seen: Array<[number, number]> = [];
+    run([pr(S + 70, null), pr(S + 80, null)], (s, first) => (seen.push([s, first.t]), true));
+    expect(seen).toEqual([[S, S + 70]]);
+  });
+
+  it("counts in volume, trades, vwap, high and low only; the minute stays complete; any other sideless print still makes it incomplete", () => {
+    const b = newBucket(S);
+    addPrint(b, { t: S + 70, price: 100, size: 19, side: null, auction: true });
+    addPrint(b, { t: S + 80, price: 100.5, size: 1, side: "buy" });
+    const r = recordOf(b, true);
+    expect(r).toMatchObject({ complete: true, auctionVolume: 19, sidelessVolume: 0, bv: 1, sv: 0, volume: 20, trades: 2, high: 100.5, low: 100, maxPrint: 19, sizes: [[1, 1, 0]], vap: [[100.5, 0, 1]] });
+    expect(r.vwap).toBeCloseTo((100 * 19 + 100.5) / 20, 10);
+    expect(rowOf(r, 10, 1)).toMatchObject({ auctionVolume: 19, delta: 1, largeBuyVolume: 0, complete: true });
+    expect(recordOf(b, false).complete).toBe(false);
+    addPrint(b, { t: S + 90, price: 100, size: 2, side: null });
+    expect(recordOf(b, true)).toMatchObject({ complete: false, sidelessVolume: 2, auctionVolume: 19 });
+    // No auction volume: the row has no auctionVolume field (rows and recorded lines are unchanged).
+    expect("auctionVolume" in rowOf(recordOf(newBucket(S), true), 10, null)).toBe(false);
+  });
+
+  it("the recorded line keeps the auction volume; a line without it reads 0", () => {
+    const b = newBucket(S);
+    addPrint(b, { t: S + 70, price: 100, size: 19, side: null, auction: true });
+    const r = recordOf(b, true);
+    expect(parseRecordLine(recordLine(r, 10))).toMatchObject({ auctionVolume: 19, sidelessVolume: 0, volume: 19, complete: true });
+    expect(parseRecordLine(recordLine(recordOf(newBucket(S), true), 10))?.auctionVolume).toBe(0);
   });
 });

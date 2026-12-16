@@ -42,6 +42,13 @@ describe("levelflow: the pure values", () => {
     expect([four.minutes, four.volumePerMin, four.absDeltaPerMin, four.meanPrint, four.restingPerLevel]).toEqual([4, null, null, null, null]);
     const e = one({ prints: [pr(T + 1, 100, 1, "buy")], minutes: [m(1), m(2), m(3), m(4)] });
     expect([e.nearVolumeVsNormal, e.delta30sVsNormal, e.largestPrintVsNormal]).toEqual([null, null, null]);
+    // The opening auction print is left out of the baselines (a recorded CSV minute has no record of it): the same
+    // minute read live (volume 7, auction 5) or from the CSV (volume bv + sv = 2) gives the same normal; a minute of
+    // the auction print alone is no trading.
+    const live = levelNormal({ minutes: [m(1, { volume: 7, auctionVolume: 5, bv: 2, trades: 2 }), m(2), m(3), m(4), m(5), m(6, { volume: 5, auctionVolume: 5, bv: 0 })], topSizes: null });
+    const csv = levelNormal({ minutes: [m(1, { volume: 2, bv: 2, trades: 2 }), m(2), m(3), m(4), m(5)], topSizes: null });
+    expect([live.minutes, live.volumePerMin, live.meanPrint]).toEqual([5, 1, 1]);
+    expect([csv.minutes, csv.volumePerMin, csv.meanPrint]).toEqual([5, 1, 1]);
   });
 
   it("volume at and near the price by side, high and low, the largest print (the first of equal ones), outside the window ignored", () => {
@@ -80,6 +87,9 @@ describe("levelflow: the pure values", () => {
     expect(levelFlow(base({ prints: [pr(T + 1, 100.25, 1, null)] })).sideless).toBe(true);
     expect(levelFlow(base({ prints: [pr(T + 1, 102, 1, null)] })).sideless).toBe(false);
     expect(levelEntry(base({ prints: [pr(T + 1, 100.25, 1, null)] }), 100, levelNormal(base())).entry.nearBuy).toBe(0);
+    // An opening auction print has no side and is not a gap.
+    expect(levelFlow(base({ prints: [{ ...pr(T + 1, 100.25, 1, null), auction: true }] })).sideless).toBe(false);
+    expect(levelFlow(base({ prints: [{ ...pr(T + 1, 100.25, 1, null), auction: true }, pr(T + 2, 100, 1, null)] })).sideless).toBe(true);
   });
 
   it("the tapes keep the newest `cap` and the time of the newest one dropped", () => {
@@ -87,6 +97,9 @@ describe("levelflow: the pure values", () => {
     for (let k = 1; k <= 5; k++) p.push(pr(k, 100, k, k % 2 ? "buy" : "sell"));
     expect([p.length, p.droppedThrough, p.between(0, 9).map((x) => x.t), p.lastAtOrBefore(4)?.size, p.lastAtOrBefore(2)]).toEqual([3, 2, [3, 4, 5], 4, null]);
     expect(p.between(4, 4)).toEqual([pr(4, 100, 4, "sell")]);
+    p.push({ ...pr(6, 100, 6, null), auction: true });
+    p.push(pr(7, 100, 7, null));
+    expect(p.between(6, 7)).toEqual([{ ...pr(6, 100, 6, null), auction: true }, pr(7, 100, 7, null)]);
     const c = new ChangeTape(2);
     expect(c.newest()).toBe(null);
     c.push({ t: 1, side: "bid", price: 1, size: 1, prevSize: 0 });
@@ -99,9 +112,9 @@ describe("levelflow: the pure values", () => {
 
 describe("the feed's completeness", () => {
   const NQ = "CON.F.US.ENQ.Z26";
-  async function feed() {
+  async function feed(start = T - 5 * 60_000) {
     const hub = fakeFlowHub();
-    const clock = fakeClock(T - 5 * 60_000);
+    const clock = fakeClock(start);
     const flow = new FlowFeed({ hub, now: clock.now, warn: () => {}, levelTape: true, timers: { every: () => 1, cancel: () => {} } });
     await flow.ensure(NQ);
     // The first call starts the at-level history (incomplete: nothing kept before it).
@@ -151,6 +164,87 @@ describe("the feed's completeness", () => {
     const h = await feed();
     h.at(T + 30_000);
     expect(h.flow.levelFlow(NQ, { ...args, since: T - 10 * 60_000 }).reasons.join("; ")).toMatch(/not live through the whole window/);
+  });
+
+  it("the opening auction print in a band leaves the result complete; a later sideless print does not", async () => {
+    const S = Date.UTC(2026, 9, 12, 22, 0); // 17:00 CT, a trading-day start
+    const f = await feed(S - 60_000);
+    f.at(S + 70);
+    f.trade(100, 19, null); // the trading day's first print, no side: the opening print
+    f.at(S + 100);
+    f.depth([[DOM_TYPE.Bid, 100, 5], [DOM_TYPE.Ask, 100.25, 6]]);
+    for (let t = S + 8_000; t <= S + 40_000; t += 8_000) {
+      f.at(t);
+      f.hub.quote(NQ, { lastPrice: 100 });
+    }
+    f.at(S + 40_000);
+    f.trade(100, 2, 1);
+    const w = { ...args, since: S + 1_000, asOf: S + 40_000 };
+    const r = f.flow.levelFlow(NQ, w);
+    expect([r.complete, r.reasons, r.levels[0].atSell, r.levels[0].atBuy, r.levels[0].delta60s, r.levels[0].largestPrint]).toEqual([true, [], 2, 0, -2, 2]);
+    f.trade(100, 1, null);
+    expect(f.flow.levelFlow(NQ, w).reasons.join()).toMatch(/no known aggressor side/);
+  });
+
+  it("the opening print stands in get_level_flow only when every minute since 17:00 CT is complete (a trade-feed mismatch)", async () => {
+    const S = Date.UTC(2026, 9, 12, 22, 0);
+    const f = await feed(S - 60_000);
+    f.at(S - 50_000);
+    f.depth([[DOM_TYPE.Bid, 100, 5], [DOM_TYPE.Ask, 100.25, 6]]);
+    for (let t = S - 48_000; t <= S + 20_000; t += 4_000) {
+      f.at(t);
+      f.hub.quote(NQ, { lastPrice: 100, volume: 1000 });
+      await f.flow.tick();
+    }
+    // The quote feed shows 250 contracts traded that the trade feed never delivered: minute S is a mismatch.
+    for (let t = S + 24_000; t <= S + 124_000; t += 4_000) {
+      f.at(t);
+      f.hub.quote(NQ, { lastPrice: 100, volume: 1250 });
+      await f.flow.tick();
+    }
+    f.at(S + 124_500);
+    f.trade(100, 5, null);
+    for (let t = S + 128_000; t <= S + 152_000; t += 4_000) {
+      f.at(t);
+      f.hub.quote(NQ, { lastPrice: 100, volume: 1255 });
+      await f.flow.tick();
+    }
+    const r = f.flow.levelFlow(NQ, { ...args, since: S + 100_000, asOf: S + 150_000 });
+    expect([r.complete, r.reasons.join()]).toEqual([false, "a print in a band had no known aggressor side"]);
+  });
+
+  it("the opening print in 17:00 CT's own minute does not stand in get_level_flow when that minute's quote volume contradicts it", async () => {
+    const S = Date.UTC(2026, 9, 12, 22, 0);
+    const f = await feed(S - 60_000);
+    f.at(S - 50_000);
+    f.depth([[DOM_TYPE.Bid, 100, 5], [DOM_TYPE.Ask, 100.25, 6]]);
+    for (let t = S - 48_000; t < S; t += 4_000) {
+      f.at(t);
+      f.hub.quote(NQ, { lastPrice: 100, volume: 1000 });
+      await f.flow.tick();
+    }
+    // 300 contracts traded by the quote feed from S to S + 8 s with no trade message, then a sideless print of 5.
+    for (let t = S + 2_000; t <= S + 28_000; t += 4_000) {
+      f.at(t);
+      f.hub.quote(NQ, { lastPrice: 100, volume: 1300 });
+      await f.flow.tick();
+    }
+    f.at(S + 30_000);
+    f.trade(100, 5, null);
+    for (let t = S + 32_000; t <= S + 52_000; t += 4_000) {
+      f.at(t);
+      f.hub.quote(NQ, { lastPrice: 100, volume: 1305 });
+      await f.flow.tick();
+    }
+    const w = { ...args, since: S + 10_000, asOf: S + 50_000 };
+    expect(f.flow.levelFlow(NQ, w).reasons.join()).toMatch(/no known aggressor side/);
+    // After the minute is decided (incomplete: a mismatch), the same.
+    for (let t = S + 56_000; t <= S + 200_000; t += 4_000) {
+      f.at(t);
+      f.hub.quote(NQ, { lastPrice: 100, volume: 1305 });
+      await f.flow.tick();
+    }
+    expect(f.flow.levelFlow(NQ, w).reasons.join()).toMatch(/no known aggressor side/);
   });
 
   it("a window ending before now rebuilds the book at asOf by undoing later changes; a reset after asOf leaves it unknown", async () => {

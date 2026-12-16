@@ -23,6 +23,7 @@ import {
   minuteOf,
   newBucket,
   lagWindowMs,
+  openingAuction,
   quoteShortfall,
   tradeFeedCheck,
   ofiEvent,
@@ -37,6 +38,7 @@ import {
   type MinuteBucket,
   type MinuteRecord,
   type Print,
+  type SessionOpen,
 } from "./orderflow.js";
 import { ChangeTape, LEVEL_FLOW, PrintTape, levelFlow, type LevelEntry, type LevelNormal, type LevelPrint, type NormalMinute } from "./levelflow.js";
 import type { FeedKind, FlowHub, Quote } from "./realtime.js";
@@ -126,11 +128,15 @@ interface ContractState {
   askChangedAt: number | null;
   badTimestamps: number;
   skippedItems: number;
+  /** Receive time of the last trade message with an item skipped as malformed (the opening auction rule). */
+  skippedTradeAt: number | null;
   /** Prints for an already-finalized minute: counted, never applied. */
   latePrints: number;
   /** Prints from before the current live interval (replayed on resubscribe): ignored. */
   replayedPrints: number;
   sidelessVolume: number;
+  /** The trading day's first print as this feed saw it (the opening auction rule, `openingAuction`). */
+  open: SessionOpen | null;
   warned: Set<string>;
   /** Receive time of the last hub message for this contract, and the long silences between messages. */
   lastMsg: number | null;
@@ -274,8 +280,20 @@ export class FlowFeed {
     const prev = t - MINUTE_MS;
     const continuous = cov.intervals.some((iv) => iv.from <= prev && (iv.to === null || iv.to >= t + MINUTE_MS));
     const carryIn = continuous ? quoteShortfall(st.buckets.get(prev) ?? newBucket(prev), carried(prev)) : 0;
-    const check = tradeFeedCheck(st.buckets.get(t) ?? newBucket(t), carried(t), carryIn);
-    return { covered: covered && check === "ok", check };
+    const b = st.buckets.get(t) ?? newBucket(t);
+    const check = tradeFeedCheck(b, carried(t), carryIn);
+    // A minute with an opening auction print is complete only when every minute since the trading-day start is: one the
+    // feed missed (a mismatch, a silence) may have held the day's real first print.
+    return { covered: covered && check === "ok" && (b.auctionVolume === 0 || this.chain(st, t, cov, now)), check };
+  }
+
+  /**
+   * Every minute from the trading-day start up to minute `t` (excluded) is complete: what an opening auction print needs
+   * to stand (a minute the feed missed, e.g. a trade-feed mismatch, may have held the day's real first print).
+   */
+  private chain(st: ContractState, t: number, cov: FeedCoverage, now: number): boolean {
+    for (let m = tradingDayStart(new Date(t)).getTime(); m < t; m += MINUTE_MS) if (!(st.verdicts.get(m) ?? this.verdict(st, m, cov, now).covered)) return false;
+    return true;
   }
 
   private onTrade(id: string, data: unknown): void {
@@ -288,12 +306,31 @@ export class FlowFeed {
     st.badTimestamps += parsed.badTimestamps;
     st.skippedItems += parsed.skipped;
     const last = st.intervals[st.intervals.length - 1];
-    for (const p of parsed.items) {
+    // A trade item skipped as malformed before the trading day's first print was seen: that print may not be the first.
+    // A trade item skipped as malformed: any print it held is unknown (the opening auction rule's proof, below).
+    if (parsed.skipped > 0) st.skippedTradeAt = now;
+    /**
+     * The feed saw everything since the trading-day start (the opening auction rule), in exchange time: this machine's
+     * clock counts at least `first.t - now` behind the exchange's when a print arrives before its own time (a lower bound:
+     * the print's network delay hides more). The current live interval is still up and opened FINALIZE_GRACE_MS before
+     * the start; no trade item was skipped since FINALIZE_GRACE_MS before it; and no silence over 10 s ended after the
+     * start (minuteComplete's rule: a silence that ended before it hid nothing after it), each corrected the same way.
+     */
+    const liveFrom = (session: number, first: Print) => {
+      const behind = Math.max(0, first.t - now);
+      if (!last || last.to !== null || last.from + behind + FINALIZE_GRACE_MS > session) return false;
+      if (st.skippedTradeAt !== null && st.skippedTradeAt + behind + FINALIZE_GRACE_MS > session) return false;
+      return !st.silences.some((g) => g.to + behind > session);
+    };
+    for (const item of parsed.items) {
       // Before the current live interval (or inside a known drop): a replay on resubscribe, already counted or unknown.
-      if (last && p.t < (last.to === null ? last.from : last.to)) {
+      if (last && item.t < (last.to === null ? last.from : last.to)) {
         st.replayedPrints++;
         continue;
       }
+      const o = openingAuction(st.open, item, liveFrom);
+      st.open = o.open;
+      const p: Print = o.auction ? { ...item, auction: true } : item;
       if (!p.badTimestamp) {
         st.skews.push(now - p.t);
         if (median(st.skews.toArray()) < CLOCK_BEHIND_WARN_MS) {
@@ -307,7 +344,7 @@ export class FlowFeed {
         this.warnOnce(st, "late", `order flow: ${id}: a print arrived after its minute was final (${iso(p.t)}); it is counted in latePrints and not applied`);
         continue;
       }
-      if (!p.side) {
+      if (!p.side && !p.auction) {
         st.sidelessVolume += p.size;
         this.warnOnce(st, "sideless", `order flow: ${id}: a print with no known aggressor side; its minute is not complete`);
       }
@@ -502,6 +539,7 @@ export class FlowFeed {
         askChangedAt: null,
         badTimestamps: 0,
         skippedItems: 0,
+        skippedTradeAt: null,
         finalizedThrough: null,
         verdicts: new Map(),
         subscribing: null,
@@ -509,6 +547,7 @@ export class FlowFeed {
         latePrints: 0,
         replayedPrints: 0,
         sidelessVolume: 0,
+        open: null,
         warned: new Set(),
         lastMsg: null,
         lastTrade: null,
@@ -738,6 +777,20 @@ export class FlowFeed {
     return out;
   }
 
+  /**
+   * get_level_flow's prints: an opening auction print stands only when every minute from the trading-day start before its
+   * minute is complete (the minutes' chain rule, `verdict`) and its own minute is not contradicted: complete once decided,
+   * and until then no trade-feed mismatch so far (quote volume the prints don't explain may hide the day's real first
+   * print in the same minute). Otherwise it is a sideless print like any other (a gap).
+   */
+  private chained(st: ContractState, prints: LevelPrint[]): LevelPrint[] {
+    if (!prints.some((p) => p.auction)) return prints;
+    const cov = this.cov(st);
+    const now = this.now();
+    const stands = (m: number) => this.chain(st, m, cov, now) && (st.verdicts.get(m) ?? this.verdict(st, m, cov, now).check !== "mismatch");
+    return prints.map((p) => (p.auction && !stands(minuteOf(p.t)) ? { t: p.t, price: p.price, size: p.size, side: null } : p));
+  }
+
   /** Subscription status and live coverage of a contract. */
   coverage(contractId: string) {
     const st = this.state(contractId);
@@ -874,7 +927,7 @@ export class FlowFeed {
       bandTicks: o.bandTicks,
       since,
       asOf,
-      prints: st.levelPrints.between(start, asOf),
+      prints: this.chained(st, st.levelPrints.between(start, asOf)),
       // The approach only from a print inside the live interval that covers the window (never across a gap).
       before: approachFrom(st.levelPrints.lastAtOrBefore(since), st.intervals, start),
       changes: later.filter((c) => c.t <= asOf),

@@ -34,7 +34,7 @@ function barFieldProblems(v: unknown): string[] {
 const designed = (n: number | string) => ({
   "flow.ofiTrade": { digits: 2, meaning: "Buyer-initiated minus seller-initiated traded volume over their sum for this bar, -1 to 1: positive = buyers traded more, near 0 = about even. Null when the bar is not complete or had no trades. A micro's bar shows its full-size contract's trades." },
   "flow.ofiQuote": { meaning: "Net change in best bid and ask queue sizes over this bar, in contracts: positive = more buy-side pressure at the inside quote, negative = more sell-side. Quotes, not trades. Null when the bar is incomplete or a minute had no valid book." },
-  "flow.complete": { meaning: "True when every minute of the bar is complete in this server's data; when false, the bar's other flow values are null and say nothing." },
+  "flow.complete": { meaning: "True when every minute of the bar is complete in this server's data (the 17:00 CT opening auction print has no buyer or seller side: volume only, not a gap); when false, the bar's other flow values are null and say nothing." },
   "flow.largeBuy": { per: "flow.volume", digits: 3, meaning: `Share (0 to 1) of the bar's traded volume in buyer-initiated prints of at least ${n} contracts each. Null when the bar is not complete or had no trades.` },
   "flow.largeSell": { per: "flow.volume", digits: 3, meaning: `Share (0 to 1) of the bar's traded volume in seller-initiated prints of at least ${n} contracts each. Null when the bar is not complete or had no trades.` },
   "flow.delta": { meaning: "Buyer-initiated minus seller-initiated traded volume in this bar, in contracts: positive = buyers were the aggressors, negative = sellers. Null when the bar is not complete." },
@@ -58,7 +58,7 @@ describe("barFields", () => {
     expect(barFields(10)).toEqual(designed(10));
     expect(publicConfig(config()).barFields).toEqual(designed(10));
     // The lengths the review measured with the threshold at 10.
-    expect(Object.values(barFields(10)).map((e) => e.meaning.length)).toEqual([173, 237, 232, 204, 206, 182, 247, 236, 150, 151, 134, 237, 246, 236, 247, 229]);
+    expect(Object.values(barFields(10)).map((e) => e.meaning.length)).toEqual([173, 237, 232, 204, 206, 182, 247, 236, 150, 151, 223, 237, 246, 236, 247, 229]);
   });
 
   it("are in the order the harness prints them, most important first", async () => {

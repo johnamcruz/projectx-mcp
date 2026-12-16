@@ -39,6 +39,8 @@ export interface LevelPrint {
   price: number;
   size: number;
   side: Side | null;
+  /** An opening auction print (orderflow.ts#openingAuction): no side, and not a gap. */
+  auction?: boolean;
 }
 
 /** One change of the visible size at a price; `reset` marks a book reset or a disconnect (side and price unused). */
@@ -58,6 +60,8 @@ export interface NormalMinute {
   sv: number;
   volume: number;
   trades: number;
+  /** Volume of the minute's opening auction prints: left out of the baselines (recorded CSV minutes have none to give). */
+  auctionVolume?: number;
   complete: boolean;
 }
 
@@ -110,15 +114,17 @@ const ratio = (value: number | null, base: number | null) => (value === null || 
 
 /** The session baselines (`normal` of the result). */
 export function levelNormal(input: Pick<LevelFlowInput, "minutes" | "topSizes">): LevelNormal {
-  const used = input.minutes.filter((m) => m.complete && m.volume > 0).sort((a, b) => a.t - b.t);
+  // The traded volume without the opening auction print (in a recorded CSV minute it is not there to count).
+  const vol = (m: NormalMinute) => m.volume - (m.auctionVolume ?? 0);
+  const used = input.minutes.filter((m) => m.complete && vol(m) > 0).sort((a, b) => a.t - b.t);
   const enough = used.length >= LEVEL_FLOW.normalMinMinutes;
   const trades = used.reduce((s, m) => s + m.trades, 0);
-  const volume = used.reduce((s, m) => s + m.volume, 0);
+  const volume = used.reduce((s, m) => s + vol(m), 0);
   return {
     basis: "session",
     from: used.length ? new Date(used[0].t).toISOString() : null,
     minutes: used.length,
-    volumePerMin: enough ? levelMedian(used.map((m) => m.volume)) : null,
+    volumePerMin: enough ? levelMedian(used.map(vol)) : null,
     absDeltaPerMin: enough ? levelMedian(used.map((m) => Math.abs(m.bv - m.sv))) : null,
     meanPrint: enough && trades > 0 ? Math.round((volume / trades) * 100) / 100 : null,
     restingPerLevel: input.topSizes && input.topSizes.length ? levelMedian(input.topSizes) : null,
@@ -144,7 +150,7 @@ export function levelEntry(input: LevelFlowInput, price: number, normal: LevelNo
     const inBand = Math.abs(k) <= bandTicks;
     const signed = pr.side === "buy" ? pr.size : pr.side === "sell" ? -pr.size : 0;
     if (inBand && pr.t <= asOf) {
-      if (pr.side === null && (pr.t >= since || pr.t > asOf - LEVEL_FLOW.longDeltaMs)) sideless = true;
+      if (pr.side === null && !pr.auction && (pr.t >= since || pr.t > asOf - LEVEL_FLOW.longDeltaMs)) sideless = true;
       if (pr.t > asOf - LEVEL_FLOW.longDeltaMs) d60 += signed;
       if (pr.t > asOf - LEVEL_FLOW.shortDeltaMs) d30 += signed;
     }
@@ -237,7 +243,7 @@ export function levelEntry(input: LevelFlowInput, price: number, normal: LevelNo
   };
 }
 
-/** Every price's values and the baselines; `sideless` when a print in a band had no side (the result is incomplete). */
+/** Every price's values and the baselines; `sideless` when a print in a band had no side and was not an opening auction print (the result is incomplete). */
 export function levelFlow(input: LevelFlowInput): { normal: LevelNormal; levels: LevelEntry[]; sideless: boolean } {
   const normal = levelNormal(input);
   const out = input.prices.map((price) => levelEntry(input, price, normal));
@@ -273,12 +279,13 @@ export class PrintTape {
     this.t[i] = p.t;
     this.price[i] = p.price;
     this.size[i] = p.size;
-    this.side[i] = p.side === "buy" ? 1 : p.side === "sell" ? -1 : 0;
+    this.side[i] = p.side === "buy" ? 1 : p.side === "sell" ? -1 : p.auction ? 2 : 0;
   }
 
   private at(k: number): LevelPrint {
     const i = (this.start + k) % this.cap;
     const s = this.side[i];
+    if (s === 2) return { t: this.t[i], price: this.price[i], size: this.size[i], side: null, auction: true };
     return { t: this.t[i], price: this.price[i], size: this.size[i], side: s === 1 ? "buy" : s === -1 ? "sell" : null };
   }
 

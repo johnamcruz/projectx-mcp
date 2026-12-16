@@ -204,7 +204,7 @@ export function parseCsvLine(line: string): MinuteRecord | null {
   const bv = Number(bvs);
   const sv = Number(svs);
   if (extra !== undefined || !Number.isFinite(t) || bvs === "" || svs === "" || !Number.isFinite(bv) || !Number.isFinite(sv)) return null;
-  return { t, bv, sv, volume: bv + sv, trades: 0, vwap: null, high: null, low: null, maxPrint: null, sizes: [], vap: [], ofiQuote: null, bookImbalance: null, badTimestamps: 0, sidelessVolume: 0, complete: true, source: "recorded" };
+  return { t, bv, sv, volume: bv + sv, trades: 0, vwap: null, high: null, low: null, maxPrint: null, sizes: [], vap: [], ofiQuote: null, bookImbalance: null, badTimestamps: 0, sidelessVolume: 0, auctionVolume: 0, complete: true, source: "recorded" };
 }
 
 /** Recorded buy/sell volume per complete minute in [from, to] from the small CSV rows (for the cumulative delta). */

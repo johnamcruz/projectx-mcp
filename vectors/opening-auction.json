@@ -1,0 +1,3829 @@
+{
+ "schema": "projectx-orderflow-vector/1",
+ "name": "opening-auction",
+ "description": "The opening auction print from a feed live before 17:00 CT: two sideless prints at the trading day's first print time count in volume and auctionVolume, not in bv/sv; the minute is complete, cumDelta and bar cvd run from 17:00 CT, get_level_flow at the opening price is complete; a later sideless print still makes its minute incomplete (cumDelta and cvd null from it).",
+ "env": {},
+ "tickSize": 0.25,
+ "steps": [
+  {
+   "at": 1791842280000,
+   "call": {
+    "tool": "get_order_flow",
+    "args": {
+     "contractId": "CON.F.US.ENQ.Z26",
+     "minutes": 1
+    }
+   },
+   "expect": {
+    "contractId": "CON.F.US.ENQ.Z26",
+    "largePrint": 10,
+    "rows": [
+     {
+      "t": "2026-10-12T21:58:00.000Z",
+      "bv": 0,
+      "sv": 0,
+      "delta": 0,
+      "volume": 0,
+      "trades": 0,
+      "vwap": null,
+      "high": null,
+      "low": null,
+      "maxPrint": null,
+      "largeBuyVolume": 0,
+      "largeSellVolume": 0,
+      "ofiTrades": null,
+      "ofiQuote": null,
+      "bookImbalance": null,
+      "badTimestamps": 0,
+      "sidelessVolume": 0,
+      "complete": false,
+      "cumDelta": null,
+      "source": "live"
+     }
+    ],
+    "cumulativeDelta": {
+     "value": null,
+     "asOf": null,
+     "sessionStart": "2026-10-11T22:00:00.000Z",
+     "note": "Unknown: not every minute since the session start (17:00 CT) is complete in live or recorded data."
+    },
+    "coverage": {
+     "since": "2026-10-12T21:58:00.000Z",
+     "gaps": [],
+     "live": {
+      "subscribedAt": "2026-10-12T21:58:00.000Z",
+      "tradesLive": true,
+      "depthLive": true,
+      "quotesLive": true,
+      "liveSince": "2026-10-12T21:58:00.000Z",
+      "disconnects": [],
+      "errors": {},
+      "lastMessage": null,
+      "lastTrade": null,
+      "silences": [],
+      "graceMs": 2000,
+      "settleMs": 10000,
+      "skewMs": 0,
+      "decidedThrough": null,
+      "tradeFeedMismatch": 0,
+      "badTimestamps": 0,
+      "skippedItems": 0,
+      "latePrints": 0,
+      "replayedPrints": 0,
+      "sidelessVolume": 0
+     },
+     "recorded": "off (PROJECTX_FLOW_DIR not set)",
+     "note": "Data starts when this server subscribed to the contract (on the first order-flow call for it); nothing before that exists unless the flow recorder wrote it."
+    }
+   }
+  },
+  {
+   "at": 1791842280000,
+   "call": {
+    "tool": "get_level_flow",
+    "args": {
+     "contractId": "CON.F.US.ENQ.Z26",
+     "prices": [
+      100
+     ],
+     "since": "2026-10-12T21:57:00.000Z"
+    }
+   },
+   "expect": {
+    "contractId": "CON.F.US.ENQ.Z26",
+    "sourceContractId": "CON.F.US.ENQ.Z26",
+    "since": "2026-10-12T21:57:00.000Z",
+    "asOf": "2026-10-12T21:57:58.000Z",
+    "tickSize": 0.25,
+    "bandTicks": 2,
+    "complete": false,
+    "note": "Incomplete: the at-level history starts at this server's first get_level_flow call for the contract; the feed was silent for over 10 s in the window; the trade feed was not live through the whole window (it starts at this server's subscription; a disconnect breaks it); the book was not valid (both sides seen) from the window's start.",
+    "normal": {
+     "basis": "session",
+     "from": null,
+     "minutes": 0,
+     "volumePerMin": null,
+     "absDeltaPerMin": null,
+     "meanPrint": null,
+     "restingPerLevel": null
+    },
+    "levels": [
+     {
+      "price": 100,
+      "levelPrice": 100,
+      "approach": null,
+      "atBuy": 0,
+      "atSell": 0,
+      "nearBuy": 0,
+      "nearSell": 0,
+      "highTicks": null,
+      "lowTicks": null,
+      "progressTicks": null,
+      "restingBid": null,
+      "restingAsk": null,
+      "bidAdded": 0,
+      "askAdded": 0,
+      "bidPulled": 0,
+      "askPulled": 0,
+      "bidRefilled": 0,
+      "askRefilled": 0,
+      "largestPrint": null,
+      "largestPrintPrice": null,
+      "largestPrintSide": null,
+      "delta30s": 0,
+      "delta60s": 0,
+      "nearVolumeVsNormal": null,
+      "delta30sVsNormal": null,
+      "delta60sVsNormal": null,
+      "largestPrintVsNormal": null,
+      "restingBidVsNormal": null,
+      "restingAskVsNormal": null,
+      "bidRefilledVsNormal": null,
+      "askRefilledVsNormal": null,
+      "bidPulledVsNormal": null,
+      "askPulledVsNormal": null
+     }
+    ]
+   }
+  },
+  {
+   "at": 1791842282000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1000,
+    "timestamp": "2026-10-12T21:58:02.000Z"
+   }
+  },
+  {
+   "at": 1791842282000,
+   "tick": true
+  },
+  {
+   "at": 1791842284000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1000,
+    "timestamp": "2026-10-12T21:58:04.000Z"
+   }
+  },
+  {
+   "at": 1791842284000,
+   "tick": true
+  },
+  {
+   "at": 1791842286000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1000,
+    "timestamp": "2026-10-12T21:58:06.000Z"
+   }
+  },
+  {
+   "at": 1791842286000,
+   "tick": true
+  },
+  {
+   "at": 1791842288000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1000,
+    "timestamp": "2026-10-12T21:58:08.000Z"
+   }
+  },
+  {
+   "at": 1791842288000,
+   "tick": true
+  },
+  {
+   "at": 1791842290000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1000,
+    "timestamp": "2026-10-12T21:58:10.000Z"
+   }
+  },
+  {
+   "at": 1791842290000,
+   "tick": true
+  },
+  {
+   "at": 1791842292000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1000,
+    "timestamp": "2026-10-12T21:58:12.000Z"
+   }
+  },
+  {
+   "at": 1791842292000,
+   "tick": true
+  },
+  {
+   "at": 1791842294000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1000,
+    "timestamp": "2026-10-12T21:58:14.000Z"
+   }
+  },
+  {
+   "at": 1791842294000,
+   "tick": true
+  },
+  {
+   "at": 1791842296000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1000,
+    "timestamp": "2026-10-12T21:58:16.000Z"
+   }
+  },
+  {
+   "at": 1791842296000,
+   "tick": true
+  },
+  {
+   "at": 1791842298000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1000,
+    "timestamp": "2026-10-12T21:58:18.000Z"
+   }
+  },
+  {
+   "at": 1791842298000,
+   "tick": true
+  },
+  {
+   "at": 1791842300000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1000,
+    "timestamp": "2026-10-12T21:58:20.000Z"
+   }
+  },
+  {
+   "at": 1791842300000,
+   "tick": true
+  },
+  {
+   "at": 1791842302000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1000,
+    "timestamp": "2026-10-12T21:58:22.000Z"
+   }
+  },
+  {
+   "at": 1791842302000,
+   "tick": true
+  },
+  {
+   "at": 1791842304000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1000,
+    "timestamp": "2026-10-12T21:58:24.000Z"
+   }
+  },
+  {
+   "at": 1791842304000,
+   "tick": true
+  },
+  {
+   "at": 1791842306000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1000,
+    "timestamp": "2026-10-12T21:58:26.000Z"
+   }
+  },
+  {
+   "at": 1791842306000,
+   "tick": true
+  },
+  {
+   "at": 1791842308000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1000,
+    "timestamp": "2026-10-12T21:58:28.000Z"
+   }
+  },
+  {
+   "at": 1791842308000,
+   "tick": true
+  },
+  {
+   "at": 1791842310000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1000,
+    "timestamp": "2026-10-12T21:58:30.000Z"
+   }
+  },
+  {
+   "at": 1791842310000,
+   "tick": true
+  },
+  {
+   "at": 1791842312000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1000,
+    "timestamp": "2026-10-12T21:58:32.000Z"
+   }
+  },
+  {
+   "at": 1791842312000,
+   "tick": true
+  },
+  {
+   "at": 1791842314000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1000,
+    "timestamp": "2026-10-12T21:58:34.000Z"
+   }
+  },
+  {
+   "at": 1791842314000,
+   "tick": true
+  },
+  {
+   "at": 1791842316000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1000,
+    "timestamp": "2026-10-12T21:58:36.000Z"
+   }
+  },
+  {
+   "at": 1791842316000,
+   "tick": true
+  },
+  {
+   "at": 1791842318000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1000,
+    "timestamp": "2026-10-12T21:58:38.000Z"
+   }
+  },
+  {
+   "at": 1791842318000,
+   "tick": true
+  },
+  {
+   "at": 1791842320000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1000,
+    "timestamp": "2026-10-12T21:58:40.000Z"
+   }
+  },
+  {
+   "at": 1791842320000,
+   "tick": true
+  },
+  {
+   "at": 1791842322000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1000,
+    "timestamp": "2026-10-12T21:58:42.000Z"
+   }
+  },
+  {
+   "at": 1791842322000,
+   "tick": true
+  },
+  {
+   "at": 1791842324000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1000,
+    "timestamp": "2026-10-12T21:58:44.000Z"
+   }
+  },
+  {
+   "at": 1791842324000,
+   "tick": true
+  },
+  {
+   "at": 1791842326000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1000,
+    "timestamp": "2026-10-12T21:58:46.000Z"
+   }
+  },
+  {
+   "at": 1791842326000,
+   "tick": true
+  },
+  {
+   "at": 1791842328000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1000,
+    "timestamp": "2026-10-12T21:58:48.000Z"
+   }
+  },
+  {
+   "at": 1791842328000,
+   "tick": true
+  },
+  {
+   "at": 1791842330000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1000,
+    "timestamp": "2026-10-12T21:58:50.000Z"
+   }
+  },
+  {
+   "at": 1791842330000,
+   "tick": true
+  },
+  {
+   "at": 1791842332000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1000,
+    "timestamp": "2026-10-12T21:58:52.000Z"
+   }
+  },
+  {
+   "at": 1791842332000,
+   "tick": true
+  },
+  {
+   "at": 1791842334000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1000,
+    "timestamp": "2026-10-12T21:58:54.000Z"
+   }
+  },
+  {
+   "at": 1791842334000,
+   "tick": true
+  },
+  {
+   "at": 1791842336000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1000,
+    "timestamp": "2026-10-12T21:58:56.000Z"
+   }
+  },
+  {
+   "at": 1791842336000,
+   "tick": true
+  },
+  {
+   "at": 1791842338000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1000,
+    "timestamp": "2026-10-12T21:58:58.000Z"
+   }
+  },
+  {
+   "at": 1791842338000,
+   "tick": true
+  },
+  {
+   "at": 1791842340000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1000,
+    "timestamp": "2026-10-12T21:59:00.000Z"
+   }
+  },
+  {
+   "at": 1791842340000,
+   "tick": true
+  },
+  {
+   "at": 1791842342000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1000,
+    "timestamp": "2026-10-12T21:59:02.000Z"
+   }
+  },
+  {
+   "at": 1791842342000,
+   "tick": true
+  },
+  {
+   "at": 1791842344000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1000,
+    "timestamp": "2026-10-12T21:59:04.000Z"
+   }
+  },
+  {
+   "at": 1791842344000,
+   "tick": true
+  },
+  {
+   "at": 1791842346000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1000,
+    "timestamp": "2026-10-12T21:59:06.000Z"
+   }
+  },
+  {
+   "at": 1791842346000,
+   "tick": true
+  },
+  {
+   "at": 1791842348000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1000,
+    "timestamp": "2026-10-12T21:59:08.000Z"
+   }
+  },
+  {
+   "at": 1791842348000,
+   "tick": true
+  },
+  {
+   "at": 1791842350000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1000,
+    "timestamp": "2026-10-12T21:59:10.000Z"
+   }
+  },
+  {
+   "at": 1791842350000,
+   "tick": true
+  },
+  {
+   "at": 1791842352000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1000,
+    "timestamp": "2026-10-12T21:59:12.000Z"
+   }
+  },
+  {
+   "at": 1791842352000,
+   "tick": true
+  },
+  {
+   "at": 1791842354000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1000,
+    "timestamp": "2026-10-12T21:59:14.000Z"
+   }
+  },
+  {
+   "at": 1791842354000,
+   "tick": true
+  },
+  {
+   "at": 1791842356000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1000,
+    "timestamp": "2026-10-12T21:59:16.000Z"
+   }
+  },
+  {
+   "at": 1791842356000,
+   "tick": true
+  },
+  {
+   "at": 1791842358000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1000,
+    "timestamp": "2026-10-12T21:59:18.000Z"
+   }
+  },
+  {
+   "at": 1791842358000,
+   "tick": true
+  },
+  {
+   "at": 1791842360000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1000,
+    "timestamp": "2026-10-12T21:59:20.000Z"
+   }
+  },
+  {
+   "at": 1791842360000,
+   "tick": true
+  },
+  {
+   "at": 1791842362000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1000,
+    "timestamp": "2026-10-12T21:59:22.000Z"
+   }
+  },
+  {
+   "at": 1791842362000,
+   "tick": true
+  },
+  {
+   "at": 1791842364000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1000,
+    "timestamp": "2026-10-12T21:59:24.000Z"
+   }
+  },
+  {
+   "at": 1791842364000,
+   "tick": true
+  },
+  {
+   "at": 1791842366000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1000,
+    "timestamp": "2026-10-12T21:59:26.000Z"
+   }
+  },
+  {
+   "at": 1791842366000,
+   "tick": true
+  },
+  {
+   "at": 1791842368000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1000,
+    "timestamp": "2026-10-12T21:59:28.000Z"
+   }
+  },
+  {
+   "at": 1791842368000,
+   "tick": true
+  },
+  {
+   "at": 1791842370000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1000,
+    "timestamp": "2026-10-12T21:59:30.000Z"
+   }
+  },
+  {
+   "at": 1791842370000,
+   "tick": true
+  },
+  {
+   "at": 1791842372000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1000,
+    "timestamp": "2026-10-12T21:59:32.000Z"
+   }
+  },
+  {
+   "at": 1791842372000,
+   "tick": true
+  },
+  {
+   "at": 1791842374000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1000,
+    "timestamp": "2026-10-12T21:59:34.000Z"
+   }
+  },
+  {
+   "at": 1791842374000,
+   "tick": true
+  },
+  {
+   "at": 1791842376000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1000,
+    "timestamp": "2026-10-12T21:59:36.000Z"
+   }
+  },
+  {
+   "at": 1791842376000,
+   "tick": true
+  },
+  {
+   "at": 1791842378000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1000,
+    "timestamp": "2026-10-12T21:59:38.000Z"
+   }
+  },
+  {
+   "at": 1791842378000,
+   "tick": true
+  },
+  {
+   "at": 1791842380000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1000,
+    "timestamp": "2026-10-12T21:59:40.000Z"
+   }
+  },
+  {
+   "at": 1791842380000,
+   "tick": true
+  },
+  {
+   "at": 1791842382000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1000,
+    "timestamp": "2026-10-12T21:59:42.000Z"
+   }
+  },
+  {
+   "at": 1791842382000,
+   "tick": true
+  },
+  {
+   "at": 1791842384000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1000,
+    "timestamp": "2026-10-12T21:59:44.000Z"
+   }
+  },
+  {
+   "at": 1791842384000,
+   "tick": true
+  },
+  {
+   "at": 1791842386000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1000,
+    "timestamp": "2026-10-12T21:59:46.000Z"
+   }
+  },
+  {
+   "at": 1791842386000,
+   "tick": true
+  },
+  {
+   "at": 1791842388000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1000,
+    "timestamp": "2026-10-12T21:59:48.000Z"
+   }
+  },
+  {
+   "at": 1791842388000,
+   "tick": true
+  },
+  {
+   "at": 1791842390000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1000,
+    "timestamp": "2026-10-12T21:59:50.000Z"
+   }
+  },
+  {
+   "at": 1791842390000,
+   "tick": true
+  },
+  {
+   "at": 1791842392000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1000,
+    "timestamp": "2026-10-12T21:59:52.000Z"
+   }
+  },
+  {
+   "at": 1791842392000,
+   "tick": true
+  },
+  {
+   "at": 1791842394000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1000,
+    "timestamp": "2026-10-12T21:59:54.000Z"
+   }
+  },
+  {
+   "at": 1791842394000,
+   "tick": true
+  },
+  {
+   "at": 1791842394000,
+   "hub": "depth",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": [
+    {
+     "type": 6,
+     "price": 0,
+     "volume": 0,
+     "currentVolume": 0,
+     "timestamp": "2026-10-12T21:59:54.000Z"
+    },
+    {
+     "type": 2,
+     "price": 99.75,
+     "volume": 10,
+     "currentVolume": 10,
+     "timestamp": "2026-10-12T21:59:54.000Z"
+    },
+    {
+     "type": 1,
+     "price": 100,
+     "volume": 12,
+     "currentVolume": 12,
+     "timestamp": "2026-10-12T21:59:54.000Z"
+    },
+    {
+     "type": 2,
+     "price": 99.5,
+     "volume": 15,
+     "currentVolume": 15,
+     "timestamp": "2026-10-12T21:59:54.000Z"
+    },
+    {
+     "type": 1,
+     "price": 100.25,
+     "volume": 9,
+     "currentVolume": 9,
+     "timestamp": "2026-10-12T21:59:54.000Z"
+    }
+   ]
+  },
+  {
+   "at": 1791842396000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1000,
+    "timestamp": "2026-10-12T21:59:56.000Z"
+   }
+  },
+  {
+   "at": 1791842396000,
+   "tick": true
+  },
+  {
+   "at": 1791842398000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1000,
+    "timestamp": "2026-10-12T21:59:58.000Z"
+   }
+  },
+  {
+   "at": 1791842398000,
+   "tick": true
+  },
+  {
+   "at": 1791842400000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1000,
+    "timestamp": "2026-10-12T22:00:00.000Z"
+   }
+  },
+  {
+   "at": 1791842400000,
+   "tick": true
+  },
+  {
+   "at": 1791842401000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1000,
+    "timestamp": "2026-10-12T22:00:01.000Z"
+   }
+  },
+  {
+   "at": 1791842401000,
+   "tick": true
+  },
+  {
+   "at": 1791842401000,
+   "hub": "trade",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": [
+    {
+     "symbolId": "F.US.ENQ",
+     "price": 100,
+     "volume": 19,
+     "timestamp": "2026-10-12T22:00:00.070Z"
+    },
+    {
+     "symbolId": "F.US.ENQ",
+     "price": 100,
+     "volume": 2,
+     "timestamp": "2026-10-12T22:00:00.070Z"
+    },
+    {
+     "symbolId": "F.US.ENQ",
+     "price": 100.25,
+     "volume": 3,
+     "type": 0,
+     "timestamp": "2026-10-12T22:00:00.500Z"
+    },
+    {
+     "symbolId": "F.US.ENQ",
+     "price": 100,
+     "volume": 1,
+     "type": 1,
+     "timestamp": "2026-10-12T22:00:00.600Z"
+    }
+   ]
+  },
+  {
+   "at": 1791842403000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1025,
+    "timestamp": "2026-10-12T22:00:03.000Z"
+   }
+  },
+  {
+   "at": 1791842403000,
+   "tick": true
+  },
+  {
+   "at": 1791842405000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1025,
+    "timestamp": "2026-10-12T22:00:05.000Z"
+   }
+  },
+  {
+   "at": 1791842405000,
+   "tick": true
+  },
+  {
+   "at": 1791842407000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1025,
+    "timestamp": "2026-10-12T22:00:07.000Z"
+   }
+  },
+  {
+   "at": 1791842407000,
+   "tick": true
+  },
+  {
+   "at": 1791842409000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1025,
+    "timestamp": "2026-10-12T22:00:09.000Z"
+   }
+  },
+  {
+   "at": 1791842409000,
+   "tick": true
+  },
+  {
+   "at": 1791842411000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1025,
+    "timestamp": "2026-10-12T22:00:11.000Z"
+   }
+  },
+  {
+   "at": 1791842411000,
+   "tick": true
+  },
+  {
+   "at": 1791842413000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1025,
+    "timestamp": "2026-10-12T22:00:13.000Z"
+   }
+  },
+  {
+   "at": 1791842413000,
+   "tick": true
+  },
+  {
+   "at": 1791842415000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1025,
+    "timestamp": "2026-10-12T22:00:15.000Z"
+   }
+  },
+  {
+   "at": 1791842415000,
+   "tick": true
+  },
+  {
+   "at": 1791842417000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1025,
+    "timestamp": "2026-10-12T22:00:17.000Z"
+   }
+  },
+  {
+   "at": 1791842417000,
+   "tick": true
+  },
+  {
+   "at": 1791842419000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1025,
+    "timestamp": "2026-10-12T22:00:19.000Z"
+   }
+  },
+  {
+   "at": 1791842419000,
+   "tick": true
+  },
+  {
+   "at": 1791842421000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1025,
+    "timestamp": "2026-10-12T22:00:21.000Z"
+   }
+  },
+  {
+   "at": 1791842421000,
+   "tick": true
+  },
+  {
+   "at": 1791842423000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1025,
+    "timestamp": "2026-10-12T22:00:23.000Z"
+   }
+  },
+  {
+   "at": 1791842423000,
+   "tick": true
+  },
+  {
+   "at": 1791842425000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1025,
+    "timestamp": "2026-10-12T22:00:25.000Z"
+   }
+  },
+  {
+   "at": 1791842425000,
+   "tick": true
+  },
+  {
+   "at": 1791842427000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1025,
+    "timestamp": "2026-10-12T22:00:27.000Z"
+   }
+  },
+  {
+   "at": 1791842427000,
+   "tick": true
+  },
+  {
+   "at": 1791842429000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1025,
+    "timestamp": "2026-10-12T22:00:29.000Z"
+   }
+  },
+  {
+   "at": 1791842429000,
+   "tick": true
+  },
+  {
+   "at": 1791842431000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1025,
+    "timestamp": "2026-10-12T22:00:31.000Z"
+   }
+  },
+  {
+   "at": 1791842431000,
+   "tick": true
+  },
+  {
+   "at": 1791842433000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1025,
+    "timestamp": "2026-10-12T22:00:33.000Z"
+   }
+  },
+  {
+   "at": 1791842433000,
+   "tick": true
+  },
+  {
+   "at": 1791842435000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1025,
+    "timestamp": "2026-10-12T22:00:35.000Z"
+   }
+  },
+  {
+   "at": 1791842435000,
+   "tick": true
+  },
+  {
+   "at": 1791842437000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1025,
+    "timestamp": "2026-10-12T22:00:37.000Z"
+   }
+  },
+  {
+   "at": 1791842437000,
+   "tick": true
+  },
+  {
+   "at": 1791842439000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1025,
+    "timestamp": "2026-10-12T22:00:39.000Z"
+   }
+  },
+  {
+   "at": 1791842439000,
+   "tick": true
+  },
+  {
+   "at": 1791842441000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1025,
+    "timestamp": "2026-10-12T22:00:41.000Z"
+   }
+  },
+  {
+   "at": 1791842441000,
+   "tick": true
+  },
+  {
+   "at": 1791842443000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1025,
+    "timestamp": "2026-10-12T22:00:43.000Z"
+   }
+  },
+  {
+   "at": 1791842443000,
+   "tick": true
+  },
+  {
+   "at": 1791842445000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1025,
+    "timestamp": "2026-10-12T22:00:45.000Z"
+   }
+  },
+  {
+   "at": 1791842445000,
+   "tick": true
+  },
+  {
+   "at": 1791842447000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1025,
+    "timestamp": "2026-10-12T22:00:47.000Z"
+   }
+  },
+  {
+   "at": 1791842447000,
+   "tick": true
+  },
+  {
+   "at": 1791842449000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1025,
+    "timestamp": "2026-10-12T22:00:49.000Z"
+   }
+  },
+  {
+   "at": 1791842449000,
+   "tick": true
+  },
+  {
+   "at": 1791842451000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1025,
+    "timestamp": "2026-10-12T22:00:51.000Z"
+   }
+  },
+  {
+   "at": 1791842451000,
+   "tick": true
+  },
+  {
+   "at": 1791842453000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1025,
+    "timestamp": "2026-10-12T22:00:53.000Z"
+   }
+  },
+  {
+   "at": 1791842453000,
+   "tick": true
+  },
+  {
+   "at": 1791842455000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1025,
+    "timestamp": "2026-10-12T22:00:55.000Z"
+   }
+  },
+  {
+   "at": 1791842455000,
+   "tick": true
+  },
+  {
+   "at": 1791842457000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1025,
+    "timestamp": "2026-10-12T22:00:57.000Z"
+   }
+  },
+  {
+   "at": 1791842457000,
+   "tick": true
+  },
+  {
+   "at": 1791842459000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1025,
+    "timestamp": "2026-10-12T22:00:59.000Z"
+   }
+  },
+  {
+   "at": 1791842459000,
+   "tick": true
+  },
+  {
+   "at": 1791842461000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1025,
+    "timestamp": "2026-10-12T22:01:01.000Z"
+   }
+  },
+  {
+   "at": 1791842461000,
+   "tick": true
+  },
+  {
+   "at": 1791842463000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1025,
+    "timestamp": "2026-10-12T22:01:03.000Z"
+   }
+  },
+  {
+   "at": 1791842463000,
+   "tick": true
+  },
+  {
+   "at": 1791842465000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1025,
+    "timestamp": "2026-10-12T22:01:05.000Z"
+   }
+  },
+  {
+   "at": 1791842465000,
+   "tick": true
+  },
+  {
+   "at": 1791842466000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1025,
+    "timestamp": "2026-10-12T22:01:06.000Z"
+   }
+  },
+  {
+   "at": 1791842466000,
+   "tick": true
+  },
+  {
+   "at": 1791842466000,
+   "hub": "trade",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": [
+    {
+     "symbolId": "F.US.ENQ",
+     "price": 100,
+     "volume": 4,
+     "type": 0,
+     "timestamp": "2026-10-12T22:01:05.000Z"
+    },
+    {
+     "symbolId": "F.US.ENQ",
+     "price": 99.75,
+     "volume": 2,
+     "type": 1,
+     "timestamp": "2026-10-12T22:01:05.500Z"
+    }
+   ]
+  },
+  {
+   "at": 1791842468000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 99.75,
+    "volume": 1031,
+    "timestamp": "2026-10-12T22:01:08.000Z"
+   }
+  },
+  {
+   "at": 1791842468000,
+   "tick": true
+  },
+  {
+   "at": 1791842470000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 99.75,
+    "volume": 1031,
+    "timestamp": "2026-10-12T22:01:10.000Z"
+   }
+  },
+  {
+   "at": 1791842470000,
+   "tick": true
+  },
+  {
+   "at": 1791842472000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 99.75,
+    "volume": 1031,
+    "timestamp": "2026-10-12T22:01:12.000Z"
+   }
+  },
+  {
+   "at": 1791842472000,
+   "tick": true
+  },
+  {
+   "at": 1791842474000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 99.75,
+    "volume": 1031,
+    "timestamp": "2026-10-12T22:01:14.000Z"
+   }
+  },
+  {
+   "at": 1791842474000,
+   "tick": true
+  },
+  {
+   "at": 1791842476000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 99.75,
+    "volume": 1031,
+    "timestamp": "2026-10-12T22:01:16.000Z"
+   }
+  },
+  {
+   "at": 1791842476000,
+   "tick": true
+  },
+  {
+   "at": 1791842478000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 99.75,
+    "volume": 1031,
+    "timestamp": "2026-10-12T22:01:18.000Z"
+   }
+  },
+  {
+   "at": 1791842478000,
+   "tick": true
+  },
+  {
+   "at": 1791842480000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 99.75,
+    "volume": 1031,
+    "timestamp": "2026-10-12T22:01:20.000Z"
+   }
+  },
+  {
+   "at": 1791842480000,
+   "tick": true
+  },
+  {
+   "at": 1791842482000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 99.75,
+    "volume": 1031,
+    "timestamp": "2026-10-12T22:01:22.000Z"
+   }
+  },
+  {
+   "at": 1791842482000,
+   "tick": true
+  },
+  {
+   "at": 1791842484000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 99.75,
+    "volume": 1031,
+    "timestamp": "2026-10-12T22:01:24.000Z"
+   }
+  },
+  {
+   "at": 1791842484000,
+   "tick": true
+  },
+  {
+   "at": 1791842486000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 99.75,
+    "volume": 1031,
+    "timestamp": "2026-10-12T22:01:26.000Z"
+   }
+  },
+  {
+   "at": 1791842486000,
+   "tick": true
+  },
+  {
+   "at": 1791842488000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 99.75,
+    "volume": 1031,
+    "timestamp": "2026-10-12T22:01:28.000Z"
+   }
+  },
+  {
+   "at": 1791842488000,
+   "tick": true
+  },
+  {
+   "at": 1791842490000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 99.75,
+    "volume": 1031,
+    "timestamp": "2026-10-12T22:01:30.000Z"
+   }
+  },
+  {
+   "at": 1791842490000,
+   "tick": true
+  },
+  {
+   "at": 1791842492000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 99.75,
+    "volume": 1031,
+    "timestamp": "2026-10-12T22:01:32.000Z"
+   }
+  },
+  {
+   "at": 1791842492000,
+   "tick": true
+  },
+  {
+   "at": 1791842494000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 99.75,
+    "volume": 1031,
+    "timestamp": "2026-10-12T22:01:34.000Z"
+   }
+  },
+  {
+   "at": 1791842494000,
+   "tick": true
+  },
+  {
+   "at": 1791842496000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 99.75,
+    "volume": 1031,
+    "timestamp": "2026-10-12T22:01:36.000Z"
+   }
+  },
+  {
+   "at": 1791842496000,
+   "tick": true
+  },
+  {
+   "at": 1791842498000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 99.75,
+    "volume": 1031,
+    "timestamp": "2026-10-12T22:01:38.000Z"
+   }
+  },
+  {
+   "at": 1791842498000,
+   "tick": true
+  },
+  {
+   "at": 1791842500000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 99.75,
+    "volume": 1031,
+    "timestamp": "2026-10-12T22:01:40.000Z"
+   }
+  },
+  {
+   "at": 1791842500000,
+   "tick": true
+  },
+  {
+   "at": 1791842502000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 99.75,
+    "volume": 1031,
+    "timestamp": "2026-10-12T22:01:42.000Z"
+   }
+  },
+  {
+   "at": 1791842502000,
+   "tick": true
+  },
+  {
+   "at": 1791842504000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 99.75,
+    "volume": 1031,
+    "timestamp": "2026-10-12T22:01:44.000Z"
+   }
+  },
+  {
+   "at": 1791842504000,
+   "tick": true
+  },
+  {
+   "at": 1791842506000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 99.75,
+    "volume": 1031,
+    "timestamp": "2026-10-12T22:01:46.000Z"
+   }
+  },
+  {
+   "at": 1791842506000,
+   "tick": true
+  },
+  {
+   "at": 1791842508000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 99.75,
+    "volume": 1031,
+    "timestamp": "2026-10-12T22:01:48.000Z"
+   }
+  },
+  {
+   "at": 1791842508000,
+   "tick": true
+  },
+  {
+   "at": 1791842510000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 99.75,
+    "volume": 1031,
+    "timestamp": "2026-10-12T22:01:50.000Z"
+   }
+  },
+  {
+   "at": 1791842510000,
+   "tick": true
+  },
+  {
+   "at": 1791842512000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 99.75,
+    "volume": 1031,
+    "timestamp": "2026-10-12T22:01:52.000Z"
+   }
+  },
+  {
+   "at": 1791842512000,
+   "tick": true
+  },
+  {
+   "at": 1791842514000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 99.75,
+    "volume": 1031,
+    "timestamp": "2026-10-12T22:01:54.000Z"
+   }
+  },
+  {
+   "at": 1791842514000,
+   "tick": true
+  },
+  {
+   "at": 1791842516000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 99.75,
+    "volume": 1031,
+    "timestamp": "2026-10-12T22:01:56.000Z"
+   }
+  },
+  {
+   "at": 1791842516000,
+   "tick": true
+  },
+  {
+   "at": 1791842518000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 99.75,
+    "volume": 1031,
+    "timestamp": "2026-10-12T22:01:58.000Z"
+   }
+  },
+  {
+   "at": 1791842518000,
+   "tick": true
+  },
+  {
+   "at": 1791842520000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 99.75,
+    "volume": 1031,
+    "timestamp": "2026-10-12T22:02:00.000Z"
+   }
+  },
+  {
+   "at": 1791842520000,
+   "tick": true
+  },
+  {
+   "at": 1791842522000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 99.75,
+    "volume": 1031,
+    "timestamp": "2026-10-12T22:02:02.000Z"
+   }
+  },
+  {
+   "at": 1791842522000,
+   "tick": true
+  },
+  {
+   "at": 1791842524000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 99.75,
+    "volume": 1031,
+    "timestamp": "2026-10-12T22:02:04.000Z"
+   }
+  },
+  {
+   "at": 1791842524000,
+   "tick": true
+  },
+  {
+   "at": 1791842526000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 99.75,
+    "volume": 1031,
+    "timestamp": "2026-10-12T22:02:06.000Z"
+   }
+  },
+  {
+   "at": 1791842526000,
+   "tick": true
+  },
+  {
+   "at": 1791842528000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 99.75,
+    "volume": 1031,
+    "timestamp": "2026-10-12T22:02:08.000Z"
+   }
+  },
+  {
+   "at": 1791842528000,
+   "tick": true
+  },
+  {
+   "at": 1791842530000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 99.75,
+    "volume": 1031,
+    "timestamp": "2026-10-12T22:02:10.000Z"
+   }
+  },
+  {
+   "at": 1791842530000,
+   "tick": true
+  },
+  {
+   "at": 1791842531000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 99.75,
+    "volume": 1031,
+    "timestamp": "2026-10-12T22:02:11.000Z"
+   }
+  },
+  {
+   "at": 1791842531000,
+   "tick": true
+  },
+  {
+   "at": 1791842531000,
+   "hub": "trade",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": [
+    {
+     "symbolId": "F.US.ENQ",
+     "price": 100,
+     "volume": 1,
+     "type": 4,
+     "timestamp": "2026-10-12T22:02:10.000Z"
+    },
+    {
+     "symbolId": "F.US.ENQ",
+     "price": 100,
+     "volume": 2,
+     "type": 0,
+     "timestamp": "2026-10-12T22:02:10.500Z"
+    }
+   ]
+  },
+  {
+   "at": 1791842533000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1034,
+    "timestamp": "2026-10-12T22:02:13.000Z"
+   }
+  },
+  {
+   "at": 1791842533000,
+   "tick": true
+  },
+  {
+   "at": 1791842535000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1034,
+    "timestamp": "2026-10-12T22:02:15.000Z"
+   }
+  },
+  {
+   "at": 1791842535000,
+   "tick": true
+  },
+  {
+   "at": 1791842537000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1034,
+    "timestamp": "2026-10-12T22:02:17.000Z"
+   }
+  },
+  {
+   "at": 1791842537000,
+   "tick": true
+  },
+  {
+   "at": 1791842539000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1034,
+    "timestamp": "2026-10-12T22:02:19.000Z"
+   }
+  },
+  {
+   "at": 1791842539000,
+   "tick": true
+  },
+  {
+   "at": 1791842541000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1034,
+    "timestamp": "2026-10-12T22:02:21.000Z"
+   }
+  },
+  {
+   "at": 1791842541000,
+   "tick": true
+  },
+  {
+   "at": 1791842543000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1034,
+    "timestamp": "2026-10-12T22:02:23.000Z"
+   }
+  },
+  {
+   "at": 1791842543000,
+   "tick": true
+  },
+  {
+   "at": 1791842545000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1034,
+    "timestamp": "2026-10-12T22:02:25.000Z"
+   }
+  },
+  {
+   "at": 1791842545000,
+   "tick": true
+  },
+  {
+   "at": 1791842547000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1034,
+    "timestamp": "2026-10-12T22:02:27.000Z"
+   }
+  },
+  {
+   "at": 1791842547000,
+   "tick": true
+  },
+  {
+   "at": 1791842549000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1034,
+    "timestamp": "2026-10-12T22:02:29.000Z"
+   }
+  },
+  {
+   "at": 1791842549000,
+   "tick": true
+  },
+  {
+   "at": 1791842551000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1034,
+    "timestamp": "2026-10-12T22:02:31.000Z"
+   }
+  },
+  {
+   "at": 1791842551000,
+   "tick": true
+  },
+  {
+   "at": 1791842553000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1034,
+    "timestamp": "2026-10-12T22:02:33.000Z"
+   }
+  },
+  {
+   "at": 1791842553000,
+   "tick": true
+  },
+  {
+   "at": 1791842555000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1034,
+    "timestamp": "2026-10-12T22:02:35.000Z"
+   }
+  },
+  {
+   "at": 1791842555000,
+   "tick": true
+  },
+  {
+   "at": 1791842557000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1034,
+    "timestamp": "2026-10-12T22:02:37.000Z"
+   }
+  },
+  {
+   "at": 1791842557000,
+   "tick": true
+  },
+  {
+   "at": 1791842559000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1034,
+    "timestamp": "2026-10-12T22:02:39.000Z"
+   }
+  },
+  {
+   "at": 1791842559000,
+   "tick": true
+  },
+  {
+   "at": 1791842561000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1034,
+    "timestamp": "2026-10-12T22:02:41.000Z"
+   }
+  },
+  {
+   "at": 1791842561000,
+   "tick": true
+  },
+  {
+   "at": 1791842563000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1034,
+    "timestamp": "2026-10-12T22:02:43.000Z"
+   }
+  },
+  {
+   "at": 1791842563000,
+   "tick": true
+  },
+  {
+   "at": 1791842565000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1034,
+    "timestamp": "2026-10-12T22:02:45.000Z"
+   }
+  },
+  {
+   "at": 1791842565000,
+   "tick": true
+  },
+  {
+   "at": 1791842567000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1034,
+    "timestamp": "2026-10-12T22:02:47.000Z"
+   }
+  },
+  {
+   "at": 1791842567000,
+   "tick": true
+  },
+  {
+   "at": 1791842569000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1034,
+    "timestamp": "2026-10-12T22:02:49.000Z"
+   }
+  },
+  {
+   "at": 1791842569000,
+   "tick": true
+  },
+  {
+   "at": 1791842571000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1034,
+    "timestamp": "2026-10-12T22:02:51.000Z"
+   }
+  },
+  {
+   "at": 1791842571000,
+   "tick": true
+  },
+  {
+   "at": 1791842573000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1034,
+    "timestamp": "2026-10-12T22:02:53.000Z"
+   }
+  },
+  {
+   "at": 1791842573000,
+   "tick": true
+  },
+  {
+   "at": 1791842575000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1034,
+    "timestamp": "2026-10-12T22:02:55.000Z"
+   }
+  },
+  {
+   "at": 1791842575000,
+   "tick": true
+  },
+  {
+   "at": 1791842577000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1034,
+    "timestamp": "2026-10-12T22:02:57.000Z"
+   }
+  },
+  {
+   "at": 1791842577000,
+   "tick": true
+  },
+  {
+   "at": 1791842579000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1034,
+    "timestamp": "2026-10-12T22:02:59.000Z"
+   }
+  },
+  {
+   "at": 1791842579000,
+   "tick": true
+  },
+  {
+   "at": 1791842581000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1034,
+    "timestamp": "2026-10-12T22:03:01.000Z"
+   }
+  },
+  {
+   "at": 1791842581000,
+   "tick": true
+  },
+  {
+   "at": 1791842583000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1034,
+    "timestamp": "2026-10-12T22:03:03.000Z"
+   }
+  },
+  {
+   "at": 1791842583000,
+   "tick": true
+  },
+  {
+   "at": 1791842585000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1034,
+    "timestamp": "2026-10-12T22:03:05.000Z"
+   }
+  },
+  {
+   "at": 1791842585000,
+   "tick": true
+  },
+  {
+   "at": 1791842586000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100,
+    "volume": 1034,
+    "timestamp": "2026-10-12T22:03:06.000Z"
+   }
+  },
+  {
+   "at": 1791842586000,
+   "tick": true
+  },
+  {
+   "at": 1791842586000,
+   "hub": "trade",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": [
+    {
+     "symbolId": "F.US.ENQ",
+     "price": 100.25,
+     "volume": 5,
+     "type": 0,
+     "timestamp": "2026-10-12T22:03:05.000Z"
+    }
+   ]
+  },
+  {
+   "at": 1791842588000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100.25,
+    "volume": 1039,
+    "timestamp": "2026-10-12T22:03:08.000Z"
+   }
+  },
+  {
+   "at": 1791842588000,
+   "tick": true
+  },
+  {
+   "at": 1791842590000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100.25,
+    "volume": 1039,
+    "timestamp": "2026-10-12T22:03:10.000Z"
+   }
+  },
+  {
+   "at": 1791842590000,
+   "tick": true
+  },
+  {
+   "at": 1791842592000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100.25,
+    "volume": 1039,
+    "timestamp": "2026-10-12T22:03:12.000Z"
+   }
+  },
+  {
+   "at": 1791842592000,
+   "tick": true
+  },
+  {
+   "at": 1791842594000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100.25,
+    "volume": 1039,
+    "timestamp": "2026-10-12T22:03:14.000Z"
+   }
+  },
+  {
+   "at": 1791842594000,
+   "tick": true
+  },
+  {
+   "at": 1791842596000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100.25,
+    "volume": 1039,
+    "timestamp": "2026-10-12T22:03:16.000Z"
+   }
+  },
+  {
+   "at": 1791842596000,
+   "tick": true
+  },
+  {
+   "at": 1791842598000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100.25,
+    "volume": 1039,
+    "timestamp": "2026-10-12T22:03:18.000Z"
+   }
+  },
+  {
+   "at": 1791842598000,
+   "tick": true
+  },
+  {
+   "at": 1791842600000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100.25,
+    "volume": 1039,
+    "timestamp": "2026-10-12T22:03:20.000Z"
+   }
+  },
+  {
+   "at": 1791842600000,
+   "tick": true
+  },
+  {
+   "at": 1791842602000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100.25,
+    "volume": 1039,
+    "timestamp": "2026-10-12T22:03:22.000Z"
+   }
+  },
+  {
+   "at": 1791842602000,
+   "tick": true
+  },
+  {
+   "at": 1791842604000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100.25,
+    "volume": 1039,
+    "timestamp": "2026-10-12T22:03:24.000Z"
+   }
+  },
+  {
+   "at": 1791842604000,
+   "tick": true
+  },
+  {
+   "at": 1791842606000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100.25,
+    "volume": 1039,
+    "timestamp": "2026-10-12T22:03:26.000Z"
+   }
+  },
+  {
+   "at": 1791842606000,
+   "tick": true
+  },
+  {
+   "at": 1791842608000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100.25,
+    "volume": 1039,
+    "timestamp": "2026-10-12T22:03:28.000Z"
+   }
+  },
+  {
+   "at": 1791842608000,
+   "tick": true
+  },
+  {
+   "at": 1791842610000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100.25,
+    "volume": 1039,
+    "timestamp": "2026-10-12T22:03:30.000Z"
+   }
+  },
+  {
+   "at": 1791842610000,
+   "tick": true
+  },
+  {
+   "at": 1791842612000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100.25,
+    "volume": 1039,
+    "timestamp": "2026-10-12T22:03:32.000Z"
+   }
+  },
+  {
+   "at": 1791842612000,
+   "tick": true
+  },
+  {
+   "at": 1791842614000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100.25,
+    "volume": 1039,
+    "timestamp": "2026-10-12T22:03:34.000Z"
+   }
+  },
+  {
+   "at": 1791842614000,
+   "tick": true
+  },
+  {
+   "at": 1791842616000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100.25,
+    "volume": 1039,
+    "timestamp": "2026-10-12T22:03:36.000Z"
+   }
+  },
+  {
+   "at": 1791842616000,
+   "tick": true
+  },
+  {
+   "at": 1791842618000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100.25,
+    "volume": 1039,
+    "timestamp": "2026-10-12T22:03:38.000Z"
+   }
+  },
+  {
+   "at": 1791842618000,
+   "tick": true
+  },
+  {
+   "at": 1791842620000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100.25,
+    "volume": 1039,
+    "timestamp": "2026-10-12T22:03:40.000Z"
+   }
+  },
+  {
+   "at": 1791842620000,
+   "tick": true
+  },
+  {
+   "at": 1791842622000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100.25,
+    "volume": 1039,
+    "timestamp": "2026-10-12T22:03:42.000Z"
+   }
+  },
+  {
+   "at": 1791842622000,
+   "tick": true
+  },
+  {
+   "at": 1791842624000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100.25,
+    "volume": 1039,
+    "timestamp": "2026-10-12T22:03:44.000Z"
+   }
+  },
+  {
+   "at": 1791842624000,
+   "tick": true
+  },
+  {
+   "at": 1791842626000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100.25,
+    "volume": 1039,
+    "timestamp": "2026-10-12T22:03:46.000Z"
+   }
+  },
+  {
+   "at": 1791842626000,
+   "tick": true
+  },
+  {
+   "at": 1791842628000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100.25,
+    "volume": 1039,
+    "timestamp": "2026-10-12T22:03:48.000Z"
+   }
+  },
+  {
+   "at": 1791842628000,
+   "tick": true
+  },
+  {
+   "at": 1791842630000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100.25,
+    "volume": 1039,
+    "timestamp": "2026-10-12T22:03:50.000Z"
+   }
+  },
+  {
+   "at": 1791842630000,
+   "tick": true
+  },
+  {
+   "at": 1791842632000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100.25,
+    "volume": 1039,
+    "timestamp": "2026-10-12T22:03:52.000Z"
+   }
+  },
+  {
+   "at": 1791842632000,
+   "tick": true
+  },
+  {
+   "at": 1791842634000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100.25,
+    "volume": 1039,
+    "timestamp": "2026-10-12T22:03:54.000Z"
+   }
+  },
+  {
+   "at": 1791842634000,
+   "tick": true
+  },
+  {
+   "at": 1791842636000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100.25,
+    "volume": 1039,
+    "timestamp": "2026-10-12T22:03:56.000Z"
+   }
+  },
+  {
+   "at": 1791842636000,
+   "tick": true
+  },
+  {
+   "at": 1791842638000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100.25,
+    "volume": 1039,
+    "timestamp": "2026-10-12T22:03:58.000Z"
+   }
+  },
+  {
+   "at": 1791842638000,
+   "tick": true
+  },
+  {
+   "at": 1791842640000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100.25,
+    "volume": 1039,
+    "timestamp": "2026-10-12T22:04:00.000Z"
+   }
+  },
+  {
+   "at": 1791842640000,
+   "tick": true
+  },
+  {
+   "at": 1791842642000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100.25,
+    "volume": 1039,
+    "timestamp": "2026-10-12T22:04:02.000Z"
+   }
+  },
+  {
+   "at": 1791842642000,
+   "tick": true
+  },
+  {
+   "at": 1791842644000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100.25,
+    "volume": 1039,
+    "timestamp": "2026-10-12T22:04:04.000Z"
+   }
+  },
+  {
+   "at": 1791842644000,
+   "tick": true
+  },
+  {
+   "at": 1791842646000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100.25,
+    "volume": 1039,
+    "timestamp": "2026-10-12T22:04:06.000Z"
+   }
+  },
+  {
+   "at": 1791842646000,
+   "tick": true
+  },
+  {
+   "at": 1791842648000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100.25,
+    "volume": 1039,
+    "timestamp": "2026-10-12T22:04:08.000Z"
+   }
+  },
+  {
+   "at": 1791842648000,
+   "tick": true
+  },
+  {
+   "at": 1791842650000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100.25,
+    "volume": 1039,
+    "timestamp": "2026-10-12T22:04:10.000Z"
+   }
+  },
+  {
+   "at": 1791842650000,
+   "tick": true
+  },
+  {
+   "at": 1791842652000,
+   "hub": "quote",
+   "contractId": "CON.F.US.ENQ.Z26",
+   "payload": {
+    "symbol": "F.US.ENQ",
+    "lastPrice": 100.25,
+    "volume": 1039,
+    "timestamp": "2026-10-12T22:04:12.000Z"
+   }
+  },
+  {
+   "at": 1791842652000,
+   "tick": true
+  },
+  {
+   "at": 1791842652000,
+   "call": {
+    "tool": "get_order_flow",
+    "args": {
+     "contractId": "CON.F.US.ENQ.Z26",
+     "minutes": 6
+    }
+   },
+   "expect": {
+    "contractId": "CON.F.US.ENQ.Z26",
+    "largePrint": 10,
+    "rows": [
+     {
+      "t": "2026-10-12T21:59:00.000Z",
+      "bv": 0,
+      "sv": 0,
+      "delta": 0,
+      "volume": 0,
+      "trades": 0,
+      "vwap": null,
+      "high": null,
+      "low": null,
+      "maxPrint": null,
+      "largeBuyVolume": 0,
+      "largeSellVolume": 0,
+      "ofiTrades": null,
+      "ofiQuote": 0,
+      "bookImbalance": 0.08695652173913043,
+      "badTimestamps": 0,
+      "sidelessVolume": 0,
+      "complete": true,
+      "cumDelta": null,
+      "source": "live"
+     },
+     {
+      "t": "2026-10-12T22:00:00.000Z",
+      "bv": 3,
+      "sv": 1,
+      "delta": 2,
+      "volume": 25,
+      "trades": 4,
+      "vwap": 100.03,
+      "high": 100.25,
+      "low": 100,
+      "maxPrint": 19,
+      "largeBuyVolume": 0,
+      "largeSellVolume": 0,
+      "ofiTrades": 0.5,
+      "ofiQuote": 0,
+      "bookImbalance": 0.08695652173913046,
+      "badTimestamps": 0,
+      "sidelessVolume": 0,
+      "auctionVolume": 21,
+      "complete": true,
+      "cumDelta": 2,
+      "source": "live"
+     },
+     {
+      "t": "2026-10-12T22:01:00.000Z",
+      "bv": 4,
+      "sv": 2,
+      "delta": 2,
+      "volume": 6,
+      "trades": 2,
+      "vwap": 99.9166666667,
+      "high": 100,
+      "low": 99.75,
+      "maxPrint": 4,
+      "largeBuyVolume": 0,
+      "largeSellVolume": 0,
+      "ofiTrades": 0.3333333333333333,
+      "ofiQuote": 0,
+      "bookImbalance": 0.08695652173913047,
+      "badTimestamps": 0,
+      "sidelessVolume": 0,
+      "complete": true,
+      "cumDelta": 4,
+      "source": "live"
+     },
+     {
+      "t": "2026-10-12T22:02:00.000Z",
+      "bv": 2,
+      "sv": 0,
+      "delta": 2,
+      "volume": 3,
+      "trades": 2,
+      "vwap": 100,
+      "high": 100,
+      "low": 100,
+      "maxPrint": 2,
+      "largeBuyVolume": 0,
+      "largeSellVolume": 0,
+      "ofiTrades": 1,
+      "ofiQuote": 0,
+      "bookImbalance": 0.08695652173913046,
+      "badTimestamps": 0,
+      "sidelessVolume": 1,
+      "complete": false,
+      "cumDelta": null,
+      "source": "live"
+     },
+     {
+      "t": "2026-10-12T22:03:00.000Z",
+      "bv": 5,
+      "sv": 0,
+      "delta": 5,
+      "volume": 5,
+      "trades": 1,
+      "vwap": 100.25,
+      "high": 100.25,
+      "low": 100.25,
+      "maxPrint": 5,
+      "largeBuyVolume": 0,
+      "largeSellVolume": 0,
+      "ofiTrades": 1,
+      "ofiQuote": 0,
+      "bookImbalance": 0.08695652173913047,
+      "badTimestamps": 0,
+      "sidelessVolume": 0,
+      "complete": true,
+      "cumDelta": null,
+      "source": "live"
+     },
+     {
+      "t": "2026-10-12T22:04:00.000Z",
+      "bv": 0,
+      "sv": 0,
+      "delta": 0,
+      "volume": 0,
+      "trades": 0,
+      "vwap": null,
+      "high": null,
+      "low": null,
+      "maxPrint": null,
+      "largeBuyVolume": 0,
+      "largeSellVolume": 0,
+      "ofiTrades": null,
+      "ofiQuote": 0,
+      "bookImbalance": 0.08695652173913043,
+      "badTimestamps": 0,
+      "sidelessVolume": 0,
+      "complete": false,
+      "cumDelta": null,
+      "source": "live"
+     }
+    ],
+    "cumulativeDelta": {
+     "value": null,
+     "asOf": "2026-10-12T22:03:00.000Z",
+     "sessionStart": "2026-10-12T22:00:00.000Z",
+     "note": "Unknown: not every minute since the session start (17:00 CT) is complete in live or recorded data."
+    },
+    "coverage": {
+     "since": "2026-10-12T21:59:00.000Z",
+     "gaps": [
+      {
+       "from": "2026-10-12T22:02:00.000Z",
+       "to": "2026-10-12T22:03:00.000Z",
+       "minutes": 1
+      }
+     ],
+     "live": {
+      "subscribedAt": "2026-10-12T21:58:00.000Z",
+      "tradesLive": true,
+      "depthLive": true,
+      "quotesLive": true,
+      "liveSince": "2026-10-12T21:58:00.000Z",
+      "disconnects": [],
+      "errors": {},
+      "lastMessage": "2026-10-12T22:04:12.000Z",
+      "lastTrade": "2026-10-12T22:03:06.000Z",
+      "silences": [],
+      "graceMs": 2930,
+      "settleMs": 10930,
+      "skewMs": 930,
+      "decidedThrough": "2026-10-12T22:03:00.000Z",
+      "tradeFeedMismatch": 0,
+      "badTimestamps": 0,
+      "skippedItems": 0,
+      "latePrints": 0,
+      "replayedPrints": 0,
+      "sidelessVolume": 1
+     },
+     "recorded": "off (PROJECTX_FLOW_DIR not set)",
+     "note": "Data starts when this server subscribed to the contract (on the first order-flow call for it); nothing before that exists unless the flow recorder wrote it."
+    }
+   }
+  },
+  {
+   "at": 1791842652000,
+   "restBars": [
+    {
+     "t": "2026-10-12T21:59:00.000Z",
+     "o": 100,
+     "h": 100.5,
+     "l": 99.75,
+     "c": 100,
+     "v": 1
+    },
+    {
+     "t": "2026-10-12T22:00:00.000Z",
+     "o": 100,
+     "h": 100.5,
+     "l": 99.75,
+     "c": 100,
+     "v": 1
+    },
+    {
+     "t": "2026-10-12T22:01:00.000Z",
+     "o": 100,
+     "h": 100.5,
+     "l": 99.75,
+     "c": 100,
+     "v": 1
+    },
+    {
+     "t": "2026-10-12T22:02:00.000Z",
+     "o": 100,
+     "h": 100.5,
+     "l": 99.75,
+     "c": 100,
+     "v": 1
+    },
+    {
+     "t": "2026-10-12T22:03:00.000Z",
+     "o": 100,
+     "h": 100.5,
+     "l": 99.75,
+     "c": 100,
+     "v": 1
+    }
+   ]
+  },
+  {
+   "at": 1791842652000,
+   "call": {
+    "tool": "get_bars",
+    "args": {
+     "contractId": "CON.F.US.ENQ.Z26",
+     "unit": "minute",
+     "unitNumber": 1,
+     "limit": 5,
+     "includeOrderFlow": true,
+     "flowWindows": [
+      2
+     ]
+    }
+   },
+   "expect": {
+    "contractId": "CON.F.US.ENQ.Z26",
+    "barSize": "1 minute",
+    "count": 5,
+    "bars": [
+     {
+      "t": "2026-10-12T21:59:00.000Z",
+      "o": 100,
+      "h": 100.5,
+      "l": 99.75,
+      "c": 100,
+      "v": 1,
+      "flow": {
+       "bv": 0,
+       "sv": 0,
+       "delta": 0,
+       "trades": 0,
+       "volume": 0,
+       "vwap": null,
+       "ofiTrade": null,
+       "ofiQuote": 0,
+       "imbalance": 0.08695652173913043,
+       "largeBuy": 0,
+       "largeSell": 0,
+       "complete": true,
+       "cvd": null,
+       "rthCvd": null,
+       "poc": null,
+       "stackedBuy": 0,
+       "stackedBuyLow": null,
+       "stackedBuyHigh": null,
+       "stackedSell": 0,
+       "stackedSellLow": null,
+       "stackedSellHigh": null,
+       "stackedBuyVolume": 0,
+       "stackedBuyVsNormal": null,
+       "stackedSellVolume": 0,
+       "stackedSellVsNormal": null,
+       "normalMinutes": 0,
+       "windows": {
+        "2": {
+         "ofiTrade": null,
+         "delta": null
+        }
+       }
+      }
+     },
+     {
+      "t": "2026-10-12T22:00:00.000Z",
+      "o": 100,
+      "h": 100.5,
+      "l": 99.75,
+      "c": 100,
+      "v": 1,
+      "flow": {
+       "bv": 3,
+       "sv": 1,
+       "delta": 2,
+       "trades": 4,
+       "volume": 25,
+       "vwap": 100.03,
+       "ofiTrade": 0.5,
+       "ofiQuote": 0,
+       "imbalance": 0.08695652173913046,
+       "largeBuy": 0,
+       "largeSell": 0,
+       "complete": true,
+       "cvd": 2,
+       "rthCvd": null,
+       "poc": 100.25,
+       "stackedBuy": 1,
+       "stackedBuyLow": 100.25,
+       "stackedBuyHigh": 100.25,
+       "stackedSell": 0,
+       "stackedSellLow": null,
+       "stackedSellHigh": null,
+       "stackedBuyVolume": 3,
+       "stackedBuyVsNormal": null,
+       "stackedSellVolume": 0,
+       "stackedSellVsNormal": null,
+       "normalMinutes": 0,
+       "windows": {
+        "2": {
+         "ofiTrade": 0.5,
+         "delta": 2
+        }
+       }
+      }
+     },
+     {
+      "t": "2026-10-12T22:01:00.000Z",
+      "o": 100,
+      "h": 100.5,
+      "l": 99.75,
+      "c": 100,
+      "v": 1,
+      "flow": {
+       "bv": 4,
+       "sv": 2,
+       "delta": 2,
+       "trades": 2,
+       "volume": 6,
+       "vwap": 99.9166666667,
+       "ofiTrade": 0.3333333333333333,
+       "ofiQuote": 0,
+       "imbalance": 0.08695652173913047,
+       "largeBuy": 0,
+       "largeSell": 0,
+       "complete": true,
+       "cvd": 4,
+       "rthCvd": null,
+       "poc": 100,
+       "stackedBuy": 0,
+       "stackedBuyLow": null,
+       "stackedBuyHigh": null,
+       "stackedSell": 0,
+       "stackedSellLow": null,
+       "stackedSellHigh": null,
+       "stackedBuyVolume": 0,
+       "stackedBuyVsNormal": null,
+       "stackedSellVolume": 0,
+       "stackedSellVsNormal": null,
+       "normalMinutes": 1,
+       "windows": {
+        "2": {
+         "ofiTrade": 0.4,
+         "delta": 4
+        }
+       }
+      }
+     },
+     {
+      "t": "2026-10-12T22:02:00.000Z",
+      "o": 100,
+      "h": 100.5,
+      "l": 99.75,
+      "c": 100,
+      "v": 1,
+      "flow": {
+       "bv": null,
+       "sv": null,
+       "delta": null,
+       "trades": null,
+       "volume": null,
+       "vwap": null,
+       "ofiTrade": null,
+       "ofiQuote": null,
+       "imbalance": null,
+       "largeBuy": null,
+       "largeSell": null,
+       "complete": false,
+       "cvd": null,
+       "rthCvd": null,
+       "poc": null,
+       "stackedBuy": null,
+       "stackedBuyLow": null,
+       "stackedBuyHigh": null,
+       "stackedSell": null,
+       "stackedSellLow": null,
+       "stackedSellHigh": null,
+       "stackedBuyVolume": null,
+       "stackedBuyVsNormal": null,
+       "stackedSellVolume": null,
+       "stackedSellVsNormal": null,
+       "normalMinutes": null,
+       "windows": {
+        "2": {
+         "ofiTrade": null,
+         "delta": null
+        }
+       }
+      }
+     },
+     {
+      "t": "2026-10-12T22:03:00.000Z",
+      "o": 100,
+      "h": 100.5,
+      "l": 99.75,
+      "c": 100,
+      "v": 1,
+      "flow": {
+       "bv": 5,
+       "sv": 0,
+       "delta": 5,
+       "trades": 1,
+       "volume": 5,
+       "vwap": 100.25,
+       "ofiTrade": 1,
+       "ofiQuote": 0,
+       "imbalance": 0.08695652173913047,
+       "largeBuy": 0,
+       "largeSell": 0,
+       "complete": true,
+       "cvd": null,
+       "rthCvd": null,
+       "poc": 100.25,
+       "stackedBuy": 0,
+       "stackedBuyLow": null,
+       "stackedBuyHigh": null,
+       "stackedSell": 0,
+       "stackedSellLow": null,
+       "stackedSellHigh": null,
+       "stackedBuyVolume": 0,
+       "stackedBuyVsNormal": null,
+       "stackedSellVolume": 0,
+       "stackedSellVsNormal": null,
+       "normalMinutes": 2,
+       "windows": {
+        "2": {
+         "ofiTrade": null,
+         "delta": null
+        }
+       }
+      }
+     }
+    ],
+    "orderFlow": {
+     "sourceContractId": "CON.F.US.ENQ.Z26",
+     "largePrint": 10,
+     "windows": [
+      2
+     ],
+     "recorded": "off (PROJECTX_FLOW_DIR not set)",
+     "note": "complete=true means: the trade subscription was confirmed before the minute started and stayed connected through its end; the minute settled (a trade after its end + 2 s, or 10-20 s passed); hub messages kept arriving with no silence over 10 s; the quote feed's volume and last price agree with the prints (a quiet minute needs flat quote volume); and every print had a usable timestamp and a known side, except the trading day's opening auction print (its first print at or after 17:00 CT, matched in the auction: no side, volume only). Use a bar only when all its minutes are complete. Data starts when this server subscribed to the contract (on the first order-flow call for it); nothing before that exists unless the flow recorder wrote it."
+    }
+   }
+  },
+  {
+   "at": 1791842652000,
+   "restBars": [
+    {
+     "t": "2026-10-12T22:00:00.000Z",
+     "o": 100,
+     "h": 100.5,
+     "l": 99.75,
+     "c": 100,
+     "v": 1
+    }
+   ]
+  },
+  {
+   "at": 1791842652000,
+   "call": {
+    "tool": "get_bars",
+    "args": {
+     "contractId": "CON.F.US.MNQ.Z26",
+     "unit": "minute",
+     "unitNumber": 1,
+     "limit": 1,
+     "includeOrderFlow": true,
+     "flowWindows": []
+    }
+   },
+   "expect": {
+    "contractId": "CON.F.US.MNQ.Z26",
+    "barSize": "1 minute",
+    "count": 1,
+    "bars": [
+     {
+      "t": "2026-10-12T22:00:00.000Z",
+      "o": 100,
+      "h": 100.5,
+      "l": 99.75,
+      "c": 100,
+      "v": 1,
+      "flow": {
+       "bv": 3,
+       "sv": 1,
+       "delta": 2,
+       "trades": 4,
+       "volume": 25,
+       "vwap": 100.03,
+       "ofiTrade": 0.5,
+       "ofiQuote": 0,
+       "imbalance": 0.08695652173913046,
+       "largeBuy": 0,
+       "largeSell": 0,
+       "complete": true,
+       "cvd": 2,
+       "rthCvd": null,
+       "poc": 100.25,
+       "stackedBuy": 1,
+       "stackedBuyLow": 100.25,
+       "stackedBuyHigh": 100.25,
+       "stackedSell": 0,
+       "stackedSellLow": null,
+       "stackedSellHigh": null,
+       "stackedBuyVolume": 3,
+       "stackedBuyVsNormal": null,
+       "stackedSellVolume": 0,
+       "stackedSellVsNormal": null,
+       "normalMinutes": 0,
+       "windows": {}
+      }
+     }
+    ],
+    "orderFlow": {
+     "sourceContractId": "CON.F.US.ENQ.Z26",
+     "largePrint": 10,
+     "windows": [],
+     "recorded": "off (PROJECTX_FLOW_DIR not set)",
+     "note": "complete=true means: the trade subscription was confirmed before the minute started and stayed connected through its end; the minute settled (a trade after its end + 2 s, or 10-20 s passed); hub messages kept arriving with no silence over 10 s; the quote feed's volume and last price agree with the prints (a quiet minute needs flat quote volume); and every print had a usable timestamp and a known side, except the trading day's opening auction print (its first print at or after 17:00 CT, matched in the auction: no side, volume only). Use a bar only when all its minutes are complete. Data starts when this server subscribed to the contract (on the first order-flow call for it); nothing before that exists unless the flow recorder wrote it."
+    }
+   }
+  },
+  {
+   "at": 1791842652000,
+   "call": {
+    "tool": "get_level_flow",
+    "args": {
+     "contractId": "CON.F.US.ENQ.Z26",
+     "prices": [
+      100,
+      100.25
+     ],
+     "since": "2026-10-12T22:00:00.000Z",
+     "until": "2026-10-12T22:00:50.000Z"
+    }
+   },
+   "expect": {
+    "contractId": "CON.F.US.ENQ.Z26",
+    "sourceContractId": "CON.F.US.ENQ.Z26",
+    "since": "2026-10-12T22:00:00.000Z",
+    "asOf": "2026-10-12T22:00:50.000Z",
+    "tickSize": 0.25,
+    "bandTicks": 2,
+    "complete": true,
+    "normal": {
+     "basis": "session",
+     "from": null,
+     "minutes": 0,
+     "volumePerMin": null,
+     "absDeltaPerMin": null,
+     "meanPrint": null,
+     "restingPerLevel": 11
+    },
+    "levels": [
+     {
+      "price": 100,
+      "levelPrice": 100,
+      "approach": null,
+      "atBuy": 0,
+      "atSell": 1,
+      "nearBuy": 3,
+      "nearSell": 1,
+      "highTicks": 1,
+      "lowTicks": 0,
+      "progressTicks": null,
+      "restingBid": 0,
+      "restingAsk": 12,
+      "bidAdded": 0,
+      "askAdded": 0,
+      "bidPulled": 0,
+      "askPulled": 0,
+      "bidRefilled": 0,
+      "askRefilled": 0,
+      "largestPrint": 19,
+      "largestPrintPrice": 100,
+      "largestPrintSide": null,
+      "delta30s": 0,
+      "delta60s": 2,
+      "nearVolumeVsNormal": null,
+      "delta30sVsNormal": null,
+      "delta60sVsNormal": null,
+      "largestPrintVsNormal": null,
+      "restingBidVsNormal": 0,
+      "restingAskVsNormal": 1.09,
+      "bidRefilledVsNormal": 0,
+      "askRefilledVsNormal": 0,
+      "bidPulledVsNormal": 0,
+      "askPulledVsNormal": 0
+     },
+     {
+      "price": 100.25,
+      "levelPrice": 100.25,
+      "approach": null,
+      "atBuy": 3,
+      "atSell": 0,
+      "nearBuy": 3,
+      "nearSell": 1,
+      "highTicks": 0,
+      "lowTicks": -1,
+      "progressTicks": null,
+      "restingBid": 0,
+      "restingAsk": 9,
+      "bidAdded": 0,
+      "askAdded": 0,
+      "bidPulled": 0,
+      "askPulled": 0,
+      "bidRefilled": 0,
+      "askRefilled": 0,
+      "largestPrint": 19,
+      "largestPrintPrice": 100,
+      "largestPrintSide": null,
+      "delta30s": 0,
+      "delta60s": 2,
+      "nearVolumeVsNormal": null,
+      "delta30sVsNormal": null,
+      "delta60sVsNormal": null,
+      "largestPrintVsNormal": null,
+      "restingBidVsNormal": 0,
+      "restingAskVsNormal": 0.82,
+      "bidRefilledVsNormal": 0,
+      "askRefilledVsNormal": 0,
+      "bidPulledVsNormal": 0,
+      "askPulledVsNormal": 0
+     }
+    ]
+   }
+  },
+  {
+   "at": 1791842652000,
+   "call": {
+    "tool": "get_level_flow",
+    "args": {
+     "contractId": "CON.F.US.ENQ.Z26",
+     "prices": [
+      100
+     ],
+     "since": "2026-10-12T22:00:01.000Z",
+     "until": "2026-10-12T22:00:50.000Z"
+    }
+   },
+   "expect": {
+    "contractId": "CON.F.US.ENQ.Z26",
+    "sourceContractId": "CON.F.US.ENQ.Z26",
+    "since": "2026-10-12T22:00:01.000Z",
+    "asOf": "2026-10-12T22:00:50.000Z",
+    "tickSize": 0.25,
+    "bandTicks": 2,
+    "complete": true,
+    "normal": {
+     "basis": "session",
+     "from": null,
+     "minutes": 0,
+     "volumePerMin": null,
+     "absDeltaPerMin": null,
+     "meanPrint": null,
+     "restingPerLevel": 11
+    },
+    "levels": [
+     {
+      "price": 100,
+      "levelPrice": 100,
+      "approach": "at",
+      "atBuy": 0,
+      "atSell": 0,
+      "nearBuy": 0,
+      "nearSell": 0,
+      "highTicks": null,
+      "lowTicks": null,
+      "progressTicks": null,
+      "restingBid": 0,
+      "restingAsk": 12,
+      "bidAdded": 0,
+      "askAdded": 0,
+      "bidPulled": 0,
+      "askPulled": 0,
+      "bidRefilled": 0,
+      "askRefilled": 0,
+      "largestPrint": null,
+      "largestPrintPrice": null,
+      "largestPrintSide": null,
+      "delta30s": 0,
+      "delta60s": 2,
+      "nearVolumeVsNormal": null,
+      "delta30sVsNormal": null,
+      "delta60sVsNormal": null,
+      "largestPrintVsNormal": null,
+      "restingBidVsNormal": 0,
+      "restingAskVsNormal": 1.09,
+      "bidRefilledVsNormal": 0,
+      "askRefilledVsNormal": 0,
+      "bidPulledVsNormal": 0,
+      "askPulledVsNormal": 0
+     }
+    ]
+   }
+  }
+ ]
+}
