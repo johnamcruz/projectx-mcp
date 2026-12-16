@@ -6,7 +6,7 @@ import { loadConfig } from "../src/config.js";
 import { FlowFeed } from "../src/flowfeed.js";
 import { FlowWriter, flowFiles } from "../src/flowstore.js";
 import { barsWithFlow, type FlowToolDeps } from "../src/flowtools.js";
-import { MINUTE_MS, addPrint, barReads, newBucket, recordOf, type MinuteRecord } from "../src/orderflow.js";
+import { MINUTE_MS, RECENT_BARS, addPrint, barReads, newBucket, recordOf, type MinuteRecord } from "../src/orderflow.js";
 import { fakeClock, fakeFlowHub } from "./helpers.js";
 
 const MIN = MINUTE_MS;
@@ -249,7 +249,8 @@ describe("M2 and M4: the recorder's CSV for the session sums", () => {
     csvDir = tmp();
     const warns: string[] = [];
     const throwing = (f: number, t: number) => {
-      if (f < T) throw new Error("feed gone");
+      // Only the session read starts before the bars' own window (which reaches RECENT_BARS spans back, volumeVsRecent).
+      if (f < T - RECENT_BARS * 5 * MIN) throw new Error("feed gone");
       return barMinutes(f, t);
     };
     const res = await barsWithFlow(mk(csvDir, (l) => warns.push(l), throwing), NQ, [{ t: iso(T) }], "minute", 5, []);
@@ -313,7 +314,7 @@ describe("the stacked runs' VsNormal after a failed session read", () => {
     const res = await barsWithFlow(mk(cut), NQ, [{ t: iso(T) }], "minute", 5, []);
     expect(res.orderFlow.sessionNote).toMatch(/size bound/);
     expect(res.bars[0].flow).toMatchObject({ complete: true, stackedBuyVolume: 15, stackedBuyVsNormal: null, normalMinutes: null });
-    const throwing: FlowToolDeps = { ...mk(tmp()), flow: { ensure: async () => {}, records: (_i: string, f: number, t: number) => { if (f < T) throw new Error("feed gone"); return live(f, t); }, cachedTick: () => 0.25, warmTick: () => {} } as any };
+    const throwing: FlowToolDeps = { ...mk(tmp()), flow: { ensure: async () => {}, records: (_i: string, f: number, t: number) => { if (f < T - RECENT_BARS * 5 * MIN) throw new Error("feed gone"); return live(f, t); }, cachedTick: () => 0.25, warmTick: () => {} } as any };
     const thrown = await barsWithFlow(throwing, NQ, [{ t: iso(T) }], "minute", 5, []);
     expect(thrown.orderFlow.sessionNote).toMatch(/reading the session minutes failed/);
     expect(thrown.bars[0].flow).toMatchObject({ complete: true, stackedBuyVolume: 15, stackedBuyVsNormal: null, normalMinutes: null });

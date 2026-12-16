@@ -3385,6 +3385,9 @@
        "stackedSellVolume": 0,
        "stackedSellVsNormal": null,
        "normalMinutes": 0,
+       "stackedBuyMinRatio": null,
+       "stackedSellMinRatio": null,
+       "volumeVsRecent": null,
        "windows": {
         "2": {
          "ofiTrade": null,
@@ -3427,6 +3430,9 @@
        "stackedSellVolume": 0,
        "stackedSellVsNormal": null,
        "normalMinutes": 0,
+       "stackedBuyMinRatio": 3,
+       "stackedSellMinRatio": null,
+       "volumeVsRecent": null,
        "windows": {
         "2": {
          "ofiTrade": 0.5,
@@ -3469,6 +3475,9 @@
        "stackedSellVolume": 0,
        "stackedSellVsNormal": null,
        "normalMinutes": 1,
+       "stackedBuyMinRatio": null,
+       "stackedSellMinRatio": null,
+       "volumeVsRecent": null,
        "windows": {
         "2": {
          "ofiTrade": 0.4,
@@ -3511,6 +3520,9 @@
        "stackedSellVolume": null,
        "stackedSellVsNormal": null,
        "normalMinutes": null,
+       "stackedBuyMinRatio": null,
+       "stackedSellMinRatio": null,
+       "volumeVsRecent": null,
        "windows": {
         "2": {
          "ofiTrade": null,
@@ -3553,6 +3565,9 @@
        "stackedSellVolume": 0,
        "stackedSellVsNormal": null,
        "normalMinutes": 2,
+       "stackedBuyMinRatio": null,
+       "stackedSellMinRatio": null,
+       "volumeVsRecent": null,
        "windows": {
         "2": {
          "ofiTrade": null,
@@ -3638,6 +3653,9 @@
        "stackedSellVolume": 0,
        "stackedSellVsNormal": null,
        "normalMinutes": 0,
+       "stackedBuyMinRatio": 3,
+       "stackedSellMinRatio": null,
+       "volumeVsRecent": null,
        "windows": {}
       }
      }

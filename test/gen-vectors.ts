@@ -367,6 +367,46 @@ function stackedRuns(): Vector {
 }
 
 /**
+ * The stack zone (stackedBuyLow/High, stackedSellLow/High), the run's smallest ratio (stackedBuyMinRatio,
+ * stackedSellMinRatio, rounded down) and the bar's volume against the 10 bars before it (volumeVsRecent).
+ */
+function stackZone(): Vector {
+  const sc = new Scenario(S - 2 * M);
+  sc.call("get_order_flow", { contractId: NQ, minutes: 1 });
+  // 16:59 CT, the previous session: never one of a new-session bar's 10.
+  sc.pump(S - M + 6_000);
+  sc.trades([[S - M + 5_000, 100, 300, 0], [S - M + 5_000, 99.75, 200, 1]]);
+  sc.pump(S + 10_000);
+  const minute: Array<Array<[number, number, number | null]>> = [
+    // S to S+9m: 20 contracts a minute (12 bought at 100, 8 sold at 99.75: no run).
+    ...Array.from({ length: 10 }, (): Array<[number, number, number | null]> => [[100, 12, 0], [99.75, 8, 1]]),
+    // S+10m: a buy run at 100.25-100.75: 16/4 = 4, 25/5 = 5, 999/250 = 3.996 (3.99 rounded down); 1299 contracts.
+    [[100, 4, 1], [100.25, 5, 1], [100.5, 250, 1], [100.25, 16, 0], [100.5, 25, 0], [100.75, 999, 0]],
+    // S+11m: a sell run at 100.25-100.5: 30/6 = 5, 40/10 = 4; 86 contracts.
+    [[100.25, 30, 1], [100.5, 40, 1], [100.5, 6, 0], [100.75, 10, 0]],
+    // S+12m: a sideless print: the minute is incomplete.
+    [[100, 5, 0], [100, 2, null]],
+  ];
+  minute.forEach((items, m) => {
+    const t = S + m * M + 5_000;
+    sc.pump(t + 1_000);
+    sc.trades(items.map(([price, size, type]): [number, number, number, number | null] => [t, price, size, type]));
+  });
+  sc.pump(S + 13 * M + 12_000);
+  // 1-minute bars: S+9m (its 10 reach into the previous session: null), the buy run, the sell run, the incomplete bar.
+  sc.restBars([S + 9 * M, S + 10 * M, S + 11 * M, S + 12 * M]);
+  sc.call("get_bars", { contractId: NQ, unit: "minute", unitNumber: 1, limit: 4, includeOrderFlow: true, flowWindows: [] });
+  // The buy run's bar asked alone (its 10 are read though no bar of the request is among them), as MNQ (NQ's flow).
+  sc.restBars([S + 10 * M]);
+  sc.call("get_bars", { contractId: MNQ, unit: "minute", unitNumber: 1, limit: 1, includeOrderFlow: true, flowWindows: [] });
+  return vector(
+    "stack-zone",
+    "get_bars flow stackedBuyLow/High and stackedSellLow/High (the run's price zone), stackedBuyMinRatio/stackedSellMinRatio (the smallest diagonal ratio across the run's levels, rounded down to 2 decimals: 3.996 is 3.99) and volumeVsRecent (the bar's flow volume over the mean of the 10 same-size bars before it, rounded down; null when one of those is in the previous session or incomplete): ten 20-contract minutes from 17:00 CT, a buy run on 1299 contracts, a sell run, an incomplete bar, and the buy run's bar asked alone as MNQ.",
+    sc,
+  );
+}
+
+/**
  * The opening auction print: the CME's opening print of a trading day is matched in the auction, not by an aggressor,
  * so the hub gives it no side. From a feed live before 17:00 CT, the trading day's first print and every sideless print
  * at its exchange time are opening auction prints: in volume and auctionVolume, in no side, and not a gap (the minute is
@@ -489,7 +529,7 @@ async function main() {
   mkdirSync(dir, { recursive: true });
   // `npx tsx test/gen-vectors.ts level-flow` writes only the named vectors (the others must stay byte-identical).
   const only = process.argv.slice(2);
-  for (const v of [tradeFields(), bookFields(), completeness(), barsAndSession(), rthReads(), levelFlow(), stackedRuns(), openingAuction(), openingAuctionLate(), openingAuctionGuard("flagged"), openingAuctionGuard("silence"), openingAuctionGuard("skipped"), openingAuctionMismatch()].filter((x) => !only.length || only.includes(x.name))) {
+  for (const v of [tradeFields(), bookFields(), completeness(), barsAndSession(), rthReads(), levelFlow(), stackedRuns(), stackZone(), openingAuction(), openingAuctionLate(), openingAuctionGuard("flagged"), openingAuctionGuard("silence"), openingAuctionGuard("skipped"), openingAuctionMismatch()].filter((x) => !only.length || only.includes(x.name))) {
     const results = await runVector(v);
     let i = 0;
     for (const s of v.steps) if ("call" in s) s.expect = results[i++];

@@ -6581,6 +6581,9 @@
        "stackedSellVolume": 0,
        "stackedSellVsNormal": null,
        "normalMinutes": 2,
+       "stackedBuyMinRatio": null,
+       "stackedSellMinRatio": null,
+       "volumeVsRecent": null,
        "windows": {}
       }
      },
@@ -6618,6 +6621,9 @@
        "stackedSellVolume": 0,
        "stackedSellVsNormal": 0,
        "normalMinutes": 6,
+       "stackedBuyMinRatio": 10,
+       "stackedSellMinRatio": null,
+       "volumeVsRecent": null,
        "windows": {}
       }
      },
@@ -6655,6 +6661,9 @@
        "stackedSellVolume": 0,
        "stackedSellVsNormal": 0,
        "normalMinutes": 7,
+       "stackedBuyMinRatio": 3,
+       "stackedSellMinRatio": null,
+       "volumeVsRecent": null,
        "windows": {}
       }
      },
@@ -6692,6 +6701,9 @@
        "stackedSellVolume": 120,
        "stackedSellVsNormal": 1.14,
        "normalMinutes": 8,
+       "stackedBuyMinRatio": null,
+       "stackedSellMinRatio": 3,
+       "volumeVsRecent": null,
        "windows": {}
       }
      },
@@ -6729,6 +6741,9 @@
        "stackedSellVolume": 0,
        "stackedSellVsNormal": 0,
        "normalMinutes": 9,
+       "stackedBuyMinRatio": null,
+       "stackedSellMinRatio": null,
+       "volumeVsRecent": null,
        "windows": {}
       }
      },
@@ -6766,6 +6781,9 @@
        "stackedSellVolume": null,
        "stackedSellVsNormal": null,
        "normalMinutes": null,
+       "stackedBuyMinRatio": null,
+       "stackedSellMinRatio": null,
+       "volumeVsRecent": null,
        "windows": {}
       }
      }
@@ -6844,6 +6862,9 @@
        "stackedSellVolume": 120,
        "stackedSellVsNormal": 0.24,
        "normalMinutes": 5,
+       "stackedBuyMinRatio": 3,
+       "stackedSellMinRatio": 3,
+       "volumeVsRecent": null,
        "windows": {}
       }
      }

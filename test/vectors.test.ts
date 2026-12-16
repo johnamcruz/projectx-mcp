@@ -9,7 +9,7 @@ const load = (f: string) => JSON.parse(readFileSync(join(DIR, f), "utf8")) as Ve
 
 describe("golden order-flow vectors", () => {
   it("ship the thirteen documented scenarios, each with expectations for every call", () => {
-    expect(files).toEqual(["bars-and-session.json", "book-fields.json", "completeness.json", "level-flow.json", "opening-auction-flagged.json", "opening-auction-late.json", "opening-auction-mismatch.json", "opening-auction-silence.json", "opening-auction-skipped.json", "opening-auction.json", "rth-reads.json", "stacked-runs.json", "trade-fields.json"]);
+    expect(files).toEqual(["bars-and-session.json", "book-fields.json", "completeness.json", "level-flow.json", "opening-auction-flagged.json", "opening-auction-late.json", "opening-auction-mismatch.json", "opening-auction-silence.json", "opening-auction-skipped.json", "opening-auction.json", "rth-reads.json", "stack-zone.json", "stacked-runs.json", "trade-fields.json"]);
     for (const f of files) {
       const v = load(f);
       expect(v.schema).toBe(VECTOR_SCHEMA);

@@ -14,8 +14,10 @@ import {
   EMPTY_BAR_FLOW,
   EMPTY_BAR_READS,
   FOOTPRINT_IMBALANCE_RATIO,
+  RECENT_BARS,
   barReads,
   rthCumulativeDeltas,
+  recentVolumeSums,
   sessionVolumeNormals,
   type SessionNormal,
   rthWindow,
@@ -148,7 +150,8 @@ async function withFlow<B extends { t: string }>(
   const starts = bars.map((b) => Date.parse(b.t)).filter(Number.isFinite);
   if (!starts.length) return plain("No bar has a usable time.");
   const deepest = Math.max(1, ...windows);
-  const from = Math.min(...starts) - (deepest - 1) * span;
+  // Back far enough for the deepest window and for the RECENT_BARS spans before the first bar (volumeVsRecent).
+  const from = Math.min(...starts) - Math.max(deepest - 1, RECENT_BARS) * span;
   const to = Math.max(...starts) + span - MINUTE_MS;
   const { byMinute, recorded } = await mergedMinutes(d, flow, source, from, to);
   const memo = new Map<number, BarFlow>();
@@ -206,11 +209,13 @@ async function withFlow<B extends { t: string }>(
   };
   // The session's normal volume per minute before each in-reach bar (the stacked runs' VsNormal), one pass for all of them.
   const normals = sessionKnown ? sessionVolumeNormals(all, reach, minutes) : new Map<number, SessionNormal | null>();
+  // The volume of the RECENT_BARS spans before each bar (volumeVsRecent), from the same minutes as the bars.
+  const recent = recentVolumeSums(spanFlow, starts, minutes);
   const out = bars.map((b) => {
     // A time that does not parse (NaN) finds no minutes: empty flow and null windows.
     const start = Date.parse(b.t);
     const f = spanFlow(start);
-    const reads = f.complete ? barReads(all, start, minutes, f.vwap, tick, cvd, rthCvd, inReach(start) ? sessionOf(lastOf(start)) : null, normals.get(start) ?? null) : { ...EMPTY_BAR_READS };
+    const reads = f.complete ? barReads(all, start, minutes, f.vwap, tick, cvd, rthCvd, inReach(start) ? sessionOf(lastOf(start)) : null, normals.get(start) ?? null, recent.get(start) ?? null) : { ...EMPTY_BAR_READS };
     return { ...b, flow: { ...f, ...reads, windows: Object.fromEntries(windows.map((n) => [String(n), flowWindow(spanFlow, start, span, n)])) } };
   });
   const recordedOut =
